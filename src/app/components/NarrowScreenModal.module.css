@@ -1,0 +1,11 @@
+/*
+ * The modal has a header only (no body or footer), so the header's line and the panel's bottom padding would leave an
+ * empty strip under the message: drop both, and the header's own 24px bottom padding closes the card.
+ */
+/* beats the Volt Modal's `.panel[data-variant='sectioned']` padding */
+.panel.panel[data-variant] {
+  padding-bottom: 0;
+}
+.panel > header {
+  box-shadow: none;
+}

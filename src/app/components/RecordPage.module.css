@@ -67,3 +67,22 @@
     transition: none;
   }
 }
+
+/*
+ * The jump links line up on the left with the rest of the card (the section buttons, the Sticky bar's edge): the links
+ * row drops its own 24px side padding, so the first link starts at the card's 24px edge. Figma's Sticky state (3584:2495)
+ * already does this; Volt JumpLinks still adds the padding (first link 48px in), so fix it there and remove this.
+ * Doubled class: beats Volt's `.links` padding whichever stylesheet loads last.
+ */
+.jumpLinksFlush.jumpLinksFlush {
+  padding-inline: 0;
+}
+/*
+ * The Sticky bar sits on Surfaces/Base (darker than the Surfaces/Overlay cards it scrolls over), so it stands apart from
+ * them in light and dark. Its links row paints its own Overlay background, so it gets Base too. Not in Figma's Sticky
+ * state (3584:2495) or Volt NavTier3 yet.
+ */
+.stickyBar > section,
+.stickyBar > section nav {
+  background: var(--color-surfaces-base);
+}

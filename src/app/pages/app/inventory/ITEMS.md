@@ -35,7 +35,9 @@ the Figma flow. It's built in `items/`: the list (`ItemsPage`) and one record pa
     their cards is off (a disabled fieldset), drag to reorder and dropping photos too; links still work, and the spec
     sheet shows as a link that opens it. The fields keep their normal look (`data-readonly`; buttons show as
     disabled), the cursor stays a plain arrow, and the photo tiles hide their delete and drag controls. Notes stay usable. Edit unlocks the fields (on another tab it opens Details,
-    cursor in Item Name), turns into **Save** with an outline **Cancel** before it, and shows the editing toast.
+    cursor in Item Name), turns into **Save** with an outline **Cancel** before it, and shows the editing toast. The
+    cursor goes into Item Name only when that field is on screen: Edit on the Sticky bar further down the page leaves
+    the page where it is, with focus on Save (the same button).
     Save saves and locks the fields again; Cancel drops the changes and locks them. Moving to the previous / next item ends editing.
 - **What each is built from:** an assembly from parts and other assemblies; a kit from parts and assemblies.
 - **Routes:**
@@ -57,7 +59,7 @@ the Figma flow. It's built in `items/`: the list (`ItemsPage`) and one record pa
   - **Delete** needs one or more.
   - **Export** exports the checked rows ("Exported 2 items to CSV."), or the whole list when none are checked.
   - In Stock, the actions apply to the items of the checked lines, and Export counts the lines (stock records in By
-    Warehouse, items in By Item).
+    Warehouse, items in By Item; only By Item's item rows have checkboxes).
   - A disabled action is greyed out with no reason shown. Every table's Actions ▾ uses the same rules (tableKit's
     `statusActions` and `checkFirst`).
 - Search;
@@ -71,7 +73,8 @@ item's Unit Type without its abbreviation (Each, Pair, Foot, Kit). A pager sits 
 
 **Stock (Figma 681:14475):** ☐ · Item (TwoLineCell: the number, a link, with the name under it) · Category ·
 Warehouse · On Hand · Allocated · Committed · Frozen · Available · Status · •••, one row per item and warehouse
-location; an item with no stock gets one row with "—" and zeros. Every column sorts; Item, Category, Warehouse, Location and Status also filter (a checkbox list of their values).
+location; an item with no stock gets one row with "—" and zeros. The Warehouse code is a link to the warehouse's
+record. Every column sorts; Item, Category, Warehouse, Location and Status also filter (a checkbox list of their values).
 Status is a Badge pill: black **Inactive (catalog)** for an inactive item, amber **Below reorder pt** when Available is
 0 or under the item's reorder point, otherwise green **Stocked**. ••• has View Item and View Warehouse Stock. Location
 (a link to the warehouse's Locations tab) is off by default and can be added under Columns. No Totals row on the list;
@@ -79,14 +82,26 @@ an item's own Stock tab keeps Warehouse … Status plus Location, and a Totals r
 
 **By Warehouse | By Item:** at the top left of the Stock table card, with 12px above the table, is a switch: a Volt
 `ButtonGroup size="small"` (32px), like the toolbar's Overview | Stock, where the picked view is pressed. Figma
-681:14475 still draws Jump Links here. **By Warehouse** (the default) is the table above. **By Item** has one row per item, with On Hand,
-Allocated, Committed, Frozen and Available added up across its warehouses. Warehouse shows the code when there's one,
-otherwise "N warehouses", and "—" for none (KT-0042). Location works the same way, with a link only when there's one
-location. Status is the most urgent across its warehouse rows, so it's **Below reorder pt** if any of them is. The
-••• menu has only View Item, and the item number opens the record. Selection, column filters, sort, paging, Columns
-and the toolbar search work in both views. Switching views clears the checked rows, goes back to page 1, and drops any
-Warehouse or Location filter, because those values read differently in the two views. The sort and the other filters
-stay.
+681:14475 still draws Jump Links here. **By Warehouse** (the default) is the table above.
+
+**By Item (Figma 1192:31502, `ByItemStockTable.tsx`):** ☐ · Item / Warehouse · On Hand · Allocated · Frozen · Available ·
+Open POs · In Transit · Reorder Pt · •••. Each item is a bold row on Surfaces/Base: a chevron, the TwoLineCell (the
+number, a link, with the name under it) and its warehouses added up. Its chevron opens one plain row per warehouse
+under it (its locations added up), the warehouse name (a link to the warehouse's record) indented 32px past the item number, the rows alternating
+Surfaces/Sunken and Surfaces/Overlay. The first item starts open and the rest closed; a toolbar search opens every
+item. An item with no stock (KT-0042) has zeros and no chevron.
+- Open POs and In Transit are the sample numbers the item's Stock › Ordering uses (`stockPlanning.ts`), per warehouse,
+  added up on the item row.
+- Reorder Pt: a warehouse row shows that warehouse's level (Ordering's Reorder Pt); the item row shows the item's own
+  reorder point with "(global)", or "—" when it has none. It isn't the warehouses added up.
+- Only item rows have a checkbox (kept for Actions ▾, though Figma draws none); a checked item's warehouse rows show
+  selected with it. Select-all checks the items on the page.
+- Every column sorts the items; an item's warehouses sort the same way under it. No column filters (no column's
+  values repeat). The pager pages by item. ••• is View Item on an item row and View Warehouse Stock on a warehouse row.
+- Columns offers By Item's own columns (Item / Warehouse can't be hidden); on a narrow card Open POs, In Transit,
+  Allocated and Frozen hide in that order.
+
+Switching views clears the checked rows. Sort, filters and paging belong to each view's table.
 
 **Create New Item** (Figma "Modal - Add New Item" 681:14400; opened from Add New ▾ › Part / Assembly / Kit)
 - Subtitle: "* Required. Adds the item to the catalog. Open it afterwards to add specs, suppliers and files."
@@ -230,7 +245,10 @@ warranties already registered on sold serials)
 beside it and the rest the rows under it. Each tile has a delete (trash) button at the top right and a drag handle (at
 the bottom left, or the top left on the main image), each a white icon on a see-through dark backing; drag to reorder,
 and the photo dragged to the front becomes the large main image. Photos can also be dragged onto the gallery from the
-computer (it outlines in teal while they're over it); with no photos the card shows the Volt upload drop zone. JPG, PNG
+computer (it outlines in teal while they're over it). Every item shows six places (main + 2 beside + 3 under): each
+empty one is a placeholder in the Volt upload drop zone's look (Gray Fill/Weaker, a dashed 0.5px Gray Stroke/Weaker
+outline, a photo icon); while editing, clicking one opens the file picker. An item with no photos shows the empty main
+image at full size with "Drop photos here, or click to upload" (read-only: "No images yet"). JPG, PNG
 or WebP up to 25 MB; other files are turned away with a notice. A photo added this session shows in its tile; the solar
 panel samples show real photos from `src/app/assets/item-photos` (Wikimedia Commons, credited in its CREDITS.md). The
 dark backings keep the corner icons readable over any photo. + Upload takes the same files. Hint: "The large image is
@@ -285,7 +303,9 @@ compact `IconButton`, selected when pinned, its bookmark icon Brand Teal when pi
 - **Add Replacement Item** (Figma 175:4904, 640px): "Offered when {item #} is short or discontinued. Items already
   chosen are not shown in the list below." A search ("Search items by #, name or manufacturer"), then a pick list on
   the Volt DataTable with checkboxes: Item # · Name · Available (stock available in every warehouse), sortable. It
-  lists active items of the same type, the same category first, without the item itself or ones already chosen.
+  lists active items of the same type, the same category first, without the item itself or ones already chosen. The
+  list shows the header and three rows and scrolls for the rest (the cut is measured, so a row whose name wraps still
+  shows in full).
   Buttons: Cancel and Add ("Add 2" when two are checked; off until one is).
 - **Spec Sheet:** "The manufacturer's spec sheet for {item}. Upload a PDF or paste a link." The current sheet with
   View, then Replace with (a link or an Upload). Footer: red Remove Spec Sheet on the left; Cancel and Save. Without a
@@ -325,11 +345,26 @@ compact `IconButton`, selected when pinned, its bookmark icon Brand Teal when pi
 - **Modals:**
   - New Folder: Name. Buttons: Cancel and Create. The new folder's row then shows its name in an edit field.
   - Upload File from URL: Name and URL. Buttons: Cancel and Create.
-  - View File:
-    - The file title, with ← / → arrows to step through files.
-    - A preview.
-    - Edit, Download and Set as Profile Image buttons.
-    - Footer: a red Delete.
+  - File Viewer (Figma "File Viewer (Improved)" 1167:59921; `ViewFileModal`), from a file's name or ••• › View:
+    - A 1400px AppModal. Header: the name with its type ("Front View.png"), "1 of 7 · Home" under it (its place in
+      the list and its folder), then ‹ / › (also the arrow keys) and the close X. No footer: nothing is edited in the
+      viewer, so Figma dropped Cancel / Save.
+    - Preview (left, Surfaces/Sunken, 620px tall): a photo shows its picture (the sample photos, or one uploaded this
+      session); a PDF or document shows Figma's drawn first page with "Page 1 of 2"; anything else shows its type icon
+      (a link shows its URL).
+    - Details (right, 420px): Tag · Used as · Type · size · Version ("v3 · keeps the last 3 earlier versions") ·
+      Uploaded (date · who) · Folder · Stored in ("Content & Resource Management (linked to PA-…)"), then the
+      description. The sample files don't record tag, size or versions, so `record/fileInfo.ts` makes them up from the
+      file's id (the same on every load); Tag comes from the name and type, Used as from the item (profile image,
+      Details images, spec sheet).
+    - Actions, one full-width column: Download · Upload New Version (pick a file; the version goes up by one and the
+      one it replaces joins the 3 kept) · Version History · Set as Profile Image (photos) · Edit Details (Edit File) ·
+      Move to Folder · Archive (outline; makes the file inactive, then reads "Restore from Archive") · Delete (red).
+      Figma's "Delete (admins only)": the prototype has no roles, so everyone sees Delete.
+  - Version History: Version (the current one with a "Current" tag) · Date · By · Size · Restore. Restore makes that
+    version the newest one ("Version 2 of Front View was restored as version 4.").
+  - Move to Folder: a Folder dropdown (Home and the item's folders); Move is off until another folder is picked. A file
+    moved out of the open folder leaves the viewer, which closes.
   - Edit File: a crop box with Move, Scale and Reset; File Name (with the type beside it) and File Description.
     Buttons: Cancel and Save.
 - **Profile image** (from the header avatar):
@@ -407,6 +442,7 @@ Code: `items/record/StockTab.tsx`, with the sample numbers in `items/stockPlanni
 - A summary line over the table: On Hand · Allocated · Committed · Frozen · Available · Open POs. It's 16px weak text with the numbers bold.
 - Table (Volt DataTable): Warehouse / Location · Lot · On Hand · Allocated · Committed · Frozen · Available · Open POs.
 - Each warehouse is a bold row, "Phoenix WH (PHX-124)", with a ▾ / ▸ that opens or closes its locations, and its locations added up.
+  - The warehouse name is a link to the warehouse's record, here and in Ordering's Warehouse column.
   - Open POs is per warehouse, so a location leaves it blank.
   - The first warehouse starts open, the rest closed. A search or column filter opens every warehouse with a match.
   - A warehouse row has no checkbox. Select-all checks every location on the page, those in closed warehouses too.
@@ -419,9 +455,12 @@ Code: `items/record/StockTab.tsx`, with the sample numbers in `items/stockPlanni
   - Export to CSV.
 - Add to Location opens a modal: pick a warehouse, then one of its active locations. A location already holding the item is greyed out ("already stocked here"). The item is added there with 0 on hand.
 
-**Ordering:**
-- Seven Average Demand tiles over the card: 7, 14, 30, 45, 60, 90 and 180 Day. Each tile shows the units used over that many days.
-  - The chosen tile has the Brand Teal Fill/Weaker tint and a teal outline. Figma's raw #e9f7fa / #00637c are replaced by tokens.
+**Ordering (Figma 1272:81204):** one card: the summary line, the toolbar, the Average Demand tiles, the table and the
+pager, 12px apart.
+- Seven Average Demand tiles between the toolbar and the table: 7, 14, 30, 45, 60, 90 and 180 Day. Each tile shows the units used over that many days.
+  - Tiles are Gray Fill/Weaker with a gray Tiny label (the days bold) over a Heading 3 number. The chosen one keeps the
+    fill and gets a 2px Brand Teal Stroke/Strongest outline, drawn inset so it doesn't change the tile's size (Figma's
+    chosen tile is 4px taller). Hover shows a thin teal ring.
 - Summary line: Available · Open PO Qty · In Transit · Not Shipped · Projected Requirement.
 - Table: Warehouse · Min · Reorder Pt · Max · Available · In Transit · Projected Requirement · Status.
   - Min, Reorder Pt and Max are EditableCells, saved to `item.warehouseLevels` as you type. A value out of order (Min ≤ Reorder Pt ≤ Max) turns red.
@@ -447,14 +486,29 @@ Code: `items/record/StockTab.tsx`, with the sample numbers in `items/stockPlanni
 
 **Toolbar:** Columns and Search.
 
-**Table:** Warehouse · Action Type (a teal chip) · Action Performed (with links) · Created By · Date Created.
+**Table:** Warehouse (a link) · Action Type · Action Performed (with links) · Created By · Date Created, newest first.
+- Action Type is Figma's teal button (Volt Button brand, medium) for an entry with an order; it opens the order. An
+  Adjustment has no order, so it's a plain Volt Tag (base, medium).
+- Action Performed is a sentence whose location and order number are links, set inline (no side padding) so the
+  period follows straight on.
+- Date Created shows the date with the time under it ("Oct 29, 2026" / "8:30:45 AM"). The sample data keeps only the
+  date, so the time comes from the entry's id (the same on every load); sorting uses both.
 
-Clicking an Action Type opens that order:
-- **Stock Order / Pick Order:**
-  - Header table: Order # · Created By · Created On · Due On · Warehouse · status.
-  - Items table: Item Type · Item # · Item Name · Requested Quantity · Pick Quantity · Difference.
-  - Footer: "Last Modified: …", with Cancel and Go To Order.
-- **Build Order:** the same, plus an assembly table, and Qty Required / Qty Picked columns.
+Clicking an Action Type opens that order (Figma 283:76609 Stock Order, 283:76769 Pick Order, 283:76940 Build Order),
+an AppModal at Figma's 1360px titled with the order type:
+- **Order table:** Order Number · Created By · Created On · Due On · Warehouse · Status (a Volt Tag, base, medium), the
+  columns sharing the width.
+- **Build Order only:** System Assembly # · Assembly # (the Custom #) · Assembly Name.
+- **Items table:** Item Type · Item Number · Item Name · Requested Quantity · Pick Quantity · Difference (Build Order:
+  Qty Required · Qty Picked · Difference). A shortfall is red.
+- Each table after the first sits under a 1px Gray Stroke/Disabled line, 16px apart.
+- Footer: "Last Modified: **date**" on the left, Cancel and Go To Order (opens Orders) on the right.
+- Sample build orders: each assembly and kit has three (one in process, one complete, one open and not started yet:
+  "Scheduled a build of 6 units at …"). Every item a build order uses lists the same order in its own History
+  ("Picked 10 units from PHX-C8-13 to build Rail Section Assembly on BO-…", or "Requested …" for an open one), so
+  the order number and quantities match from either record. An order number and the period after it stay on one line.
+- Not built: Figma's table shows a Move Order too, but the sample history has no move orders and the current Figma
+  page has no Move Order modal.
 
 ## Figma bugs to ignore
 

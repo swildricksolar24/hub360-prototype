@@ -4,12 +4,13 @@ import { Button } from '../../../../../../components/Button/Button';
 import { DataTable, type DataColumn, type DataSort } from '../../../../../../components/DataTable/DataTable';
 import { PageTracker } from '../../../../../../components/PageTracker/PageTracker';
 import { SearchInput } from '../../../../../../components/SearchBar/SearchBar';
+import { Tag } from '../../../../../../components/Tag/Tag';
 import { AppLink } from '../../../../../components/AppLink';
 import { AppModal } from '../../../../../components/AppModal';
 import { useHelperFlag } from '../../../../../shell/helperFlags';
 import { HelperToggle, PrototypeHelper } from '../../../../../shell/PrototypeHelper';
 import { PAGE_SIZES } from '../../record/tableKit';
-import type { HistoryEntry, Item, Order } from '../itemData';
+import { hashOf, type HistoryEntry, type Item, type Order } from '../itemData';
 import { useItems } from '../itemStore';
 import { ColumnsModal, nextSort, sortRows } from '../shared';
 import { useColumnFilters } from '../../ColumnFilter';
@@ -31,8 +32,23 @@ const COLUMN_OPTIONS = COLUMNS.map(c => ({ key: c.key, label: c.label, locked: c
 const ORDERS_PATH = '/app/inventory/orders';
 const warehousePath = (code: string, tab?: string) => `/app/inventory/warehouses/${encodeURIComponent(code)}${tab ? `?tab=${tab}` : ''}`;
 
+/**
+ * The time of day an entry was made (the sample data keeps only the date): the same on every load, between 7:00 AM and
+ * 5:59:59 PM. Figma's Date Created shows it under the date, e.g. "12:37:45 PM".
+ */
+function secondsOf(h: HistoryEntry) {
+  const n = hashOf(h.id);
+  return (7 + (n % 11)) * 3600 + ((n >> 4) % 60) * 60 + ((n >> 10) % 60);
+}
+function timeOf(h: HistoryEntry) {
+  const t = secondsOf(h);
+  const hours = Math.floor(t / 3600);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${hours % 12 || 12}:${pad(Math.floor(t / 60) % 60)}:${pad(t % 60)} ${hours < 12 ? 'AM' : 'PM'}`;
+}
+
 const cellValue = (h: HistoryEntry, key: string): string | number =>
-  key === 'date' ? Date.parse(h.date) || 0 : key === 'warehouse' ? h.warehouse : key === 'createdBy' ? h.createdBy : h.action;
+  key === 'date' ? (Date.parse(h.date) || 0) + secondsOf(h) * 1000 : key === 'warehouse' ? h.warehouse : key === 'createdBy' ? h.createdBy : h.action;
 
 /**
  * Item record › History (ITEMS.md §7; Figma 283:76194): what happened to the item in each warehouse, newest first.
@@ -75,15 +91,20 @@ export function HistoryTab({ item }: { item: Item }) {
           </AppLink>
         )}
         {after}
-        {h.order && (
+        {h.order ? (
           <>
             {' '}
-            <AppLink to={ORDERS_PATH} size="small">
-              {h.order.number}
-            </AppLink>
+            {/* The order number and the period stay on one line */}
+            <span className={styles.sentenceEnd}>
+              <AppLink to={ORDERS_PATH} size="small">
+                {h.order.number}
+              </AppLink>
+              .
+            </span>
           </>
+        ) : (
+          '.'
         )}
-        .
       </span>
     );
   }
@@ -121,16 +142,23 @@ export function HistoryTab({ item }: { item: Item }) {
                     {h.warehouse}
                   </AppLink>
                 ),
+                // Figma: a teal button that opens the order. An adjustment has no order to open, so it's a plain tag
                 action: h.order ? (
-                  <button type="button" className={styles.actionType} onClick={() => setOpened(h)} aria-label={`Open ${h.action} ${h.order.number}`}>
+                  <Button size="medium" variant="brand" onClick={() => setOpened(h)} aria-label={`Open ${h.action} ${h.order.number}`}>
                     {h.action}
-                  </button>
+                  </Button>
                 ) : (
-                  <span className={styles.actionType}>{h.action}</span>
+                  <Tag size="medium">{h.action}</Tag>
                 ),
                 performed: sentence(h),
                 createdBy: h.createdBy,
-                date: h.date,
+                // The date with the time under it
+                date: (
+                  <span className={styles.dateTime}>
+                    {h.date}
+                    <span>{timeOf(h)}</span>
+                  </span>
+                ),
               })}
             />
             {colFilters.popover(tableColumns)}
@@ -168,28 +196,28 @@ export function HistoryTab({ item }: { item: Item }) {
 
 /* ---------- Stock Order / Pick Order / Build Order ---------- */
 
+// Figma 283:76609 / 283:76769 / 283:76940: the order's row, with the columns sharing the width equally
 const ORDER_COLUMNS: DataColumn[] = [
-  { key: 'number', label: 'Order #', width: 110, sortable: false },
+  { key: 'number', label: 'Order Number', width: 'fill', sortable: false },
   { key: 'createdBy', label: 'Created By', width: 'fill', sortable: false },
-  { key: 'createdOn', label: 'Created On', width: 120, sortable: false },
-  { key: 'dueOn', label: 'Due On', width: 120, sortable: false },
-  { key: 'warehouse', label: 'Warehouse', width: 100, sortable: false },
-  { key: 'status', label: 'Status', width: 100, sortable: false },
+  { key: 'createdOn', label: 'Created On', width: 'fill', sortable: false },
+  { key: 'dueOn', label: 'Due On', width: 'fill', sortable: false },
+  { key: 'warehouse', label: 'Warehouse', width: 'fill', sortable: false },
+  { key: 'status', label: 'Status', width: 'fill', sortable: false },
 ];
+// Build Order: the assembly or kit being built
 const BUILD_COLUMNS: DataColumn[] = [
-  { key: 'type', label: 'Item Type', width: 100, sortable: false },
-  { key: 'number', label: 'Item #', width: 160, sortable: false },
-  { key: 'name', label: 'Item Name', width: 'fill', sortable: false },
-  { key: 'required', label: 'Qty Required', width: 120, align: 'end', sortable: false },
-  { key: 'picked', label: 'Qty Picked', width: 110, align: 'end', sortable: false },
+  { key: 'system', label: 'System Assembly #', width: 200, sortable: false },
+  { key: 'number', label: 'Assembly #', width: 200, sortable: false },
+  { key: 'name', label: 'Assembly Name', width: 'fill', sortable: false },
 ];
-const LINE_COLUMNS: DataColumn[] = [
-  { key: 'type', label: 'Item Type', width: 100, sortable: false },
-  { key: 'number', label: 'Item #', width: 160, sortable: false },
+const lineColumns = (build: boolean): DataColumn[] => [
+  { key: 'type', label: 'Item Type', width: 112, sortable: false },
+  { key: 'number', label: 'Item Number', width: 180, sortable: false },
   { key: 'name', label: 'Item Name', width: 'fill', sortable: false },
-  { key: 'requested', label: 'Requested Quantity', width: 150, align: 'end', sortable: false },
-  { key: 'picked', label: 'Pick Quantity', width: 110, align: 'end', sortable: false },
-  { key: 'difference', label: 'Difference', width: 100, align: 'end', sortable: false },
+  { key: 'requested', label: build ? 'Qty Required' : 'Requested Quantity', width: build ? 152 : 172, sortable: false },
+  { key: 'picked', label: build ? 'Qty Picked' : 'Pick Quantity', width: build ? 120 : 132, sortable: false },
+  { key: 'difference', label: 'Difference', width: 112, sortable: false },
 ];
 
 /** A small read-only table inside the order modal (Volt Data Table, no sort or filters). */
@@ -198,8 +226,9 @@ function StaticTable({ label, columns, rows }: { label: string; columns: DataCol
 }
 
 /**
- * Stock Order / Pick Order / Build Order (ITEMS.md §7): the order's header row, a build order's assembly, and its
- * items with what was requested and picked. Go To Order opens Orders.
+ * Stock Order / Pick Order / Build Order (ITEMS.md §7; Figma 283:76609, 283:76769, 283:76940): the order's row, a
+ * build order's assembly, then its items with what was requested and picked, each table under a line. The footer has
+ * "Last Modified" with Cancel and Go To Order (Orders).
  */
 function OrderModal({ entry, onClose }: { entry: HistoryEntry | null; onClose: () => void }) {
   const all = useItems();
@@ -212,8 +241,16 @@ function OrderModal({ entry, onClose }: { entry: HistoryEntry | null; onClose: (
     <AppModal
       open={!!order}
       onClose={onClose}
-      width={960}
-      title={entry && order ? `${entry.action} ${order.number}` : ''}
+      // Figma's order modals are 1360px; a narrower window shrinks it to fit
+      width={1360}
+      title={entry?.action ?? ''}
+      footerNote={
+        order && (
+          <span className="text-medium-regular">
+            Last Modified: <strong className="text-medium-bold">{order.modified}</strong>
+          </span>
+        )
+      }
       primaryAction={{
         label: 'Go To Order',
         onClick: () => {
@@ -223,7 +260,7 @@ function OrderModal({ entry, onClose }: { entry: HistoryEntry | null; onClose: (
       }}
     >
       {entry && order && (
-        <div className={styles.modalBody}>
+        <div className={styles.orderModalBody}>
           <StaticTable
             label="Order"
             columns={ORDER_COLUMNS}
@@ -236,36 +273,34 @@ function OrderModal({ entry, onClose }: { entry: HistoryEntry | null; onClose: (
                   createdOn: order.createdOn,
                   dueOn: order.dueOn,
                   warehouse: order.warehouse,
-                  status: <span className={styles.orderStatus}>{order.status}</span>,
+                  status: <Tag size="medium">{order.status}</Tag>,
                 },
               },
             ]}
           />
           {order.build && (
             <>
-              <h3 className={styles.subheading}>{built?.type ?? 'Assembly'} Built</h3>
+              <hr className={styles.orderModalLine} />
               <StaticTable
-                label="Assembly built"
+                label={`${built?.type ?? 'Assembly'} built`}
                 columns={BUILD_COLUMNS}
                 rows={[
                   {
                     id: order.build.itemId,
                     cells: {
-                      type: built?.type ?? '—',
-                      number: order.build.itemId,
+                      system: order.build.itemId,
+                      number: built?.customNumber || '—',
                       name: built?.name ?? 'A deleted item',
-                      required: count(order.build.required),
-                      picked: count(order.build.picked),
                     },
                   },
                 ]}
               />
-              <h3 className={styles.subheading}>Items</h3>
             </>
           )}
+          <hr className={styles.orderModalLine} />
           <StaticTable
             label="Order items"
-            columns={LINE_COLUMNS}
+            columns={lineColumns(!!order.build)}
             rows={order.lines.map(l => {
               const it = find(l.itemId);
               const diff = l.picked - l.requested;
@@ -282,7 +317,6 @@ function OrderModal({ entry, onClose }: { entry: HistoryEntry | null; onClose: (
               };
             })}
           />
-          <p className={styles.lastModified}>Last Modified: {order.modified}</p>
         </div>
       )}
     </AppModal>

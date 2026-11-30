@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../../../../../../components/Button/Button';
 import { Checkbox } from '../../../../../../components/Checkbox/Checkbox';
 import { DataTable, type DataColumn, type DataSort } from '../../../../../../components/DataTable/DataTable';
@@ -477,6 +477,9 @@ const REPLACEMENT_COLUMNS: DataColumn[] = [
   { key: 'available', label: 'Available', width: 120 },
 ];
 
+/** How many rows the Add Replacement Item list shows before it scrolls. */
+const PICK_ROWS = 3;
+
 /** The item's stock available to use across every warehouse. */
 const totalAvailable = (i: Item) => i.stock.reduce((sum, s) => sum + available(s), 0);
 
@@ -515,6 +518,16 @@ export function ReplacementModal({
   const shown = candidates.filter(i => !q || `${i.id} ${i.customNumber} ${i.name} ${i.manufacturer}`.toLowerCase().includes(q));
   const rows = sortRows(shown, sort, (i, key) => (key === 'available' ? totalAvailable(i) : key === 'name' ? i.name : i.id));
 
+  // The list shows the header and three rows, and scrolls for the rest. Rows with a long name wrap and grow, so the cut
+  // is measured: the box ends where the 4th row starts.
+  const listRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = listRef.current;
+    if (!box) return;
+    const fourth = box.querySelectorAll('[role="row"]')[PICK_ROWS + 1];
+    box.style.maxHeight = fourth ? `${fourth.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop}px` : '';
+  });
+
   return (
     <AppModal
       open={open}
@@ -538,7 +551,7 @@ export function ReplacementModal({
           onChange={e => setQuery(e.target.value)}
           autoFocus
         />
-        <div className={styles.pickList}>
+        <div className={styles.pickList} ref={listRef}>
           <DataTable
             aria-label="Items to offer as replacements"
             columns={REPLACEMENT_COLUMNS}

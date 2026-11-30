@@ -44,8 +44,8 @@ export type RecordActionsProps = {
 };
 
 /**
- * The size RecordActions draws at. RecordPage sets "tiny" in the header's Collapsed and Sticky states (Figma Tier 3 uses
- * Toggle Button Tiny, Drop Down Button Tiny, Button Tiny and Button Icon Tiny there, all 32px); Expanded is "default".
+ * The size RecordActions draws at. RecordPage sets "tiny" on the Sticky bar (Figma Tier 3 uses Toggle Button Tiny, Drop
+ * Down Button Tiny, Button Tiny and Button Icon Tiny there, all 32px); the full header is "default".
  */
 const ActionsSize = createContext<'default' | 'tiny'>('default');
 
@@ -174,7 +174,8 @@ const CARD_GAP = 16;
 /**
  * The framework for the app's pages: the Figma "Tier 3" header (2644:3738, design-system NavTier3) with its back
  * button, breadcrumb, record icon, title, tag, labels, actions and sub menu, then the selected section's content.
- * The double chevron collapses the header to one row. Build new pages on this and pass the sections' content.
+ * The header is always the full one (no Collapsed state); once it scrolls away the Sticky bar shows. Build new pages
+ * on this and pass the sections' content.
  */
 export function RecordPage({
   title,
@@ -195,7 +196,6 @@ export function RecordPage({
   const navigate = useNavigate();
   const homeTo = '/app';
   const homeHref = useHref(homeTo);
-  const [collapsed, setCollapsed] = useState(false);
   const [sectionState, setSectionState] = useState(defaultSection ?? sections[0]?.id);
   const sectionId = sectionProp ?? sectionState;
   function setSectionId(id: string) {
@@ -265,7 +265,7 @@ export function RecordPage({
     document.getElementById('main')?.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
   }
   const jumpRow = hasJump ? (
-    <JumpLinks items={jumpItems} value={currentJump} onChange={jump} aria-label={jumpLinks?.['aria-label']} />
+    <JumpLinks items={jumpItems} value={currentJump} onChange={jump} aria-label={jumpLinks?.['aria-label']} className={styles.jumpLinksFlush} />
   ) : undefined;
 
   const pageName = breadcrumb.at(-1)?.label ?? title;
@@ -298,12 +298,12 @@ export function RecordPage({
     <div className={styles.page} onClickCapture={onClickCapture}>
       {banner}
       <div ref={headerRef}>
+        {/* Always the full (Expanded) header: record pages have no Collapsed state, so no collapse button. Once it has
+            scrolled away, the Sticky bar below takes over. */}
         <NavTier3
           title={title}
           icon={icon}
           onViewPhoto={onViewPhoto}
-          collapsed={collapsed}
-          onCollapsedChange={setCollapsed}
           onBack={back}
           homeHref={homeHref}
           breadcrumb={breadcrumb.map(({ label, to }) =>
@@ -311,7 +311,7 @@ export function RecordPage({
           )}
           tag={tag}
           labels={labels}
-          actions={<ActionsSize.Provider value={collapsed ? 'tiny' : 'default'}>{actions}</ActionsSize.Provider>}
+          actions={actions}
           meta={meta}
           items={sections.map(({ id, label }) => ({ id, label }))}
           value={section?.id}
