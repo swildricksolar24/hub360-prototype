@@ -369,6 +369,7 @@ export function FilesTab({ item, onNotice }: { item: Item; onNotice: (text: stri
       />
 
       <ViewFileModal
+        item={item}
         files={viewable}
         fileId={viewing}
         profileImage={profileImage}
@@ -378,6 +379,10 @@ export function FilesTab({ item, onNotice }: { item: Item; onNotice: (text: stri
         onDownload={download}
         onSetProfile={setProfile}
         onDelete={f => setDeleting([f])}
+        onUpdate={(id, change, notice) => {
+          save(all => all.map(f => (f.id === id ? touch(change(f)) : f)));
+          onNotice(notice);
+        }}
       />
 
       <EditFileModal

@@ -130,7 +130,19 @@ export type ItemFile = {
   active: boolean;
   description: string;
   url?: string;
+  /*
+   * The File Viewer's details (Figma 1167:59921). The sample files leave them out and the viewer makes up values from
+   * the id (fileInfo.ts); Upload New Version, Restore and uploads set them.
+   */
+  /** Size in bytes. */
+  size?: number;
+  /** The current version number (1 for a new file). */
+  version?: number;
+  /** Earlier versions kept, newest first (at most 3). */
+  versions?: FileVersion[];
 };
+/** An earlier version of a file, kept for Version History. */
+export type FileVersion = { version: number; modified: string; modifiedBy: string; size: number };
 
 export type HistoryAction = 'Stock Order' | 'Pick Order' | 'Build Order' | 'Adjustment';
 export type OrderLine = { itemId: string; requested: number; picked: number };
@@ -778,4 +790,64 @@ SAMPLE_ITEMS[0].replacements = ['PA-0004-5896-4521', 'PA-7012-6589-2568'];
 for (const item of SAMPLE_ITEMS) {
   const reasons = replacementReasons(item);
   item.replacementReasons = Object.fromEntries(item.replacements.map((id, n) => [id, reasons[Math.min(n, 1)]]));
+}
+
+/*
+ * More build orders in History (ITEMS.md §7). Each assembly and kit gets two more (three in all), at its other
+ * warehouses, on other dates and in other states. Every item a build order uses then lists that same order in its own
+ * History ("Picked 6 units from PHX-C8-13 to build Rail Section Assembly on BO-…"), so the order number and quantities
+ * match from either record. The numbers come from hashOf, so the seeded sequence the rest of the sample data uses
+ * doesn't move.
+ */
+const unitsText = (n: number) => `${n} unit${n === 1 ? '' : 's'}`;
+for (const built of SAMPLE_ITEMS.filter(i => i.build.length > 0 && i.stock.length > 0)) {
+  [1, 2].forEach(k => {
+    const s = built.stock[k % built.stock.length];
+    const h = hashOf(`${built.id}:build:${k}`);
+    const required = 2 + (h % 9);
+    // One is complete (all picked); the other is open and not started yet (nothing picked)
+    const picked = k === 1 ? required : 0;
+    const day = h % (DATES.length - 1);
+    const order: Order = {
+      // Spread over 30000–39999 (ids that differ by one character hash close together)
+      number: `BO-${30000 + ((h * 7919) % 10000)}`,
+      createdBy: PEOPLE[h % PEOPLE.length],
+      createdOn: DATES[day],
+      dueOn: DATES[day + 1],
+      warehouse: s.warehouse,
+      status: k === 1 ? 'Complete' : 'Open',
+      build: { itemId: built.id, required, picked },
+      lines: built.build.map(b => ({ itemId: b.itemId, requested: b.quantity * required, picked: b.quantity * picked })),
+      modified: DATES[day + 1],
+    };
+    built.history.push({
+      id: `${built.id}-hb${k}`,
+      warehouse: s.warehouse,
+      action: 'Build Order',
+      performed: picked ? `Built ${unitsText(picked)} at ${s.location} on` : `Scheduled a build of ${unitsText(required)} at ${s.location} on`,
+      createdBy: order.createdBy,
+      date: order.dueOn,
+      order,
+    });
+  });
+  // Each component's History shows the build orders that used it
+  for (const entry of built.history.filter(e => e.action === 'Build Order' && e.order?.build?.itemId === built.id)) {
+    for (const line of entry.order!.lines) {
+      const part = SAMPLE_ITEMS.find(i => i.id === line.itemId);
+      if (!part) continue;
+      const from = part.stock.find(st => st.warehouse === entry.warehouse);
+      part.history.push({
+        id: `${part.id}-u-${entry.order!.number}`,
+        warehouse: entry.warehouse,
+        action: 'Build Order',
+        // Picked for a build, or (an open order not started) requested for one
+        performed: line.picked
+          ? `Picked ${unitsText(line.picked)}${from ? ` from ${from.location}` : ''} to build ${built.name} on`
+          : `Requested ${unitsText(line.requested)}${from ? ` from ${from.location}` : ''} to build ${built.name} on`,
+        createdBy: entry.createdBy,
+        date: entry.date,
+        order: entry.order,
+      });
+    }
+  }
 }

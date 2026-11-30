@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { RequireAuth } from './auth/RequireAuth';
+import { NarrowScreenModal } from './components/NarrowScreenModal';
 import { DashboardPage } from './pages/app/dashboard/DashboardPage';
 import { HelpPage } from './pages/app/HelpPage';
 import { InventoryDashboardPage } from './pages/app/inventory/InventoryDashboardPage';
@@ -29,6 +30,7 @@ export function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <AuthProvider>
+        <NarrowScreenModal />
         <Routes>
           <Route element={<PublicOnly />}>
             <Route path="/sign-in" element={<SignInPage />} />

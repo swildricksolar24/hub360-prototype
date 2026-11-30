@@ -446,27 +446,114 @@
 }
 
 /* ---------- Files ---------- */
-.preview {
+/*
+ * File Viewer (Figma "File Viewer (Improved)" 1167:59921): the preview on the left takes the free width (Figma 900px),
+ * the Details panel on the right is 420px, 24px apart.
+ */
+.viewer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px; /* Figma's details panel width; no token */
+  align-items: start;
+  gap: var(--space-24);
+}
+/* The preview: Surfaces/Sunken, 12px corners, 620px tall in Figma (it never squeezes a photo) */
+.viewerPreview {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-12);
-  min-height: 280px; /* preview area height; no token */
+  gap: var(--space-8);
+  height: 620px; /* Figma's preview height; no token */
   padding: var(--space-24);
+  box-sizing: border-box;
   border-radius: var(--radius-12);
   background: var(--color-surfaces-sunken);
   color: var(--color-gray-text-weak);
-  text-align: center;
+  overflow: hidden;
 }
-.preview p {
+.viewerPhoto {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-8);
+  object-fit: contain;
+}
+/* A PDF or document: Figma draws its first page (420 × 560, Surfaces/Base with a 1px Gray Stroke/Disabled edge) */
+.viewerPage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px; /* Figma's line spacing on the drawn page; no token */
+  width: 420px; /* drawn page size; no token */
+  max-width: 100%;
+  height: 560px; /* drawn page size; no token */
+  padding: 28px 28px 0; /* Figma's page margin; no token */
+  box-sizing: border-box;
+  background: var(--color-surfaces-base);
+  box-shadow: inset 0 0 0 var(--stroke-width-1) var(--color-gray-stroke-disabled);
+  color: var(--color-gray-text-strong);
+}
+/* the drawn page's subtitle */
+.viewerPage > span:nth-child(2) {
+  color: var(--color-gray-text-weak);
+}
+.viewerLine {
+  flex: none;
+  height: var(--space-8);
+  border-radius: var(--radius-4);
+  background: var(--color-gray-fill-weaker);
+}
+.viewerIcon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+  max-width: 480px; /* keeps the note to a readable line length; no token */
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+/* Details: "Details" (Large/Bold), label / value rows (130px labels, Medium Regular weak over Medium Bold), the description, then the actions */
+.viewerDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 14px; /* Figma's row spacing in the details panel; no token */
+  min-width: 0;
+  color: var(--color-gray-text-strong);
+}
+.viewerDetails h3,
+.viewerDetails p {
   margin: 0;
 }
-.previewNav {
+.viewerFacts {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 14px; /* as .viewerDetails */
+  margin: 0;
+}
+.viewerFacts > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr); /* Figma's label column; no token */
   gap: var(--space-12);
+}
+.viewerFacts dt {
+  color: var(--color-gray-text-weak);
+}
+.viewerFacts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* Every action in one column, full width, 8px apart */
+.viewerActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.viewerActions > button {
+  width: 100%;
+}
+/* Version History: "v4" with a Current tag */
+.versionCurrent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
 }
 .previewActions {
   display: flex;
@@ -569,40 +656,33 @@
   color: var(--color-gray-text-weak);
 }
 
-/* History › Action Type: Figma's teal chip; a button when it opens an order */
-.actionType {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--space-4) var(--space-12);
-  border: 0;
-  border-radius: var(--radius-40);
-  background: var(--color-brand-teal-fill-weaker);
-  color: var(--color-brand-teal-text-strongest);
-  font: inherit;
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-  font-weight: 700;
-  white-space: nowrap;
-}
-button.actionType {
-  cursor: pointer;
-  transition: box-shadow 150ms ease;
-}
-button.actionType:hover {
-  box-shadow: inset 0 0 0 var(--stroke-width-1) var(--color-brand-teal-stroke-strong);
-}
-button.actionType:focus-visible {
-  outline: var(--stroke-width-2) solid var(--color-gray-stroke-weak);
-  outline-offset: 2px;
-}
-@media (prefers-reduced-motion: reduce) {
-  button.actionType {
-    transition: none;
-  }
-}
-/* An order's sentence: text with links, wrapping in its fill column */
+/* An order's sentence: text with links, wrapping in its fill column; the links sit inline (no side padding, so a
+   period follows straight on, as Figma's underlined words do) */
 .sentence {
   white-space: normal;
+}
+.sentence a {
+  padding-inline: 0;
+}
+.sentenceEnd {
+  white-space: nowrap;
+}
+/* History's Date Created: the date with the time under it (Figma 283:76194) */
+.dateTime {
+  display: flex;
+  flex-direction: column;
+}
+/* The order modals: the tables 16px apart, each under a 1px Gray Stroke/Disabled line (Figma 283:76609) */
+.orderModalBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+.orderModalLine {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: var(--stroke-width-1) solid var(--color-gray-stroke-disabled);
 }
 
 /* ---------- Files: folder trail, crop tools, profile image ---------- */
@@ -660,22 +740,8 @@ button.actionType:focus-visible {
   line-height: var(--line-height-small);
   overflow-wrap: anywhere;
 }
-.previewMeta {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-12);
-}
 
 /* ---------- Order modals ---------- */
-.orderStatus {
-  font-weight: 700;
-}
-.lastModified {
-  margin: 0;
-  color: var(--color-gray-text-weak);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-}
 .negative {
   color: var(--color-semantic-text-error);
 }
@@ -843,6 +909,72 @@ button.actionType:focus-visible {
 .imageTile:first-child {
   grid-column: span 2;
   grid-row: span 2;
+}
+/*
+ * An empty image place: the Volt upload drop zone's look (Gray Fill/Weaker, a 0.5px Gray Stroke/Weaker outline dashed
+ * 10/10, drawn as SVG so it never shifts the layout) with a photo icon. While editing it's a button that opens the file
+ * picker, Gray Fill/Hover on hover.
+ */
+.imageSlot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-8);
+  background: var(--color-gray-fill-weaker);
+  color: var(--color-gray-text-disabled);
+}
+.imageSlot:has(.slotButton:hover) {
+  background: var(--color-gray-fill-hover);
+}
+/* No photos: the first place is the empty main image, the same size as a main image */
+.imageSlot:first-child {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.slotFace {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+  padding-inline: var(--space-16);
+  text-align: center;
+}
+.slotDash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.slotDash rect {
+  fill: none;
+  rx: var(--radius-8);
+  stroke: var(--color-gray-stroke-weaker);
+  stroke-width: var(--stroke-width-outline);
+  stroke-dasharray: 10 10;
+}
+.slotButton {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding-inline: var(--space-16);
+  text-align: center;
+  font: inherit;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: none;
+  color: var(--color-gray-text-weak);
+  cursor: pointer;
+}
+.slotButton:focus-visible {
+  outline: var(--stroke-width-2) solid var(--color-brand-teal-stroke-strong);
 }
 /* On the main image the drag handle moves to the top left, so the Main tag has the bottom left */
 .imageTile:first-child .tileDrag {
@@ -1618,7 +1750,11 @@ button.actionType:focus-visible {
   flex: none;
   color: var(--color-gray-text-weak);
 }
-/* Ordering: the Average Demand tiles over the card, the chosen one in the teal tint with a teal outline */
+/*
+ * Ordering (Figma 1272:81204): the Average Demand tiles inside the card, between the toolbar and the table. Each is
+ * Gray Fill/Weaker with a gray Tiny label (the days bold) over a Heading 3 number; the chosen one keeps the fill and
+ * gets a 2px Brand Teal Stroke/Strongest outline (inset, so it doesn't change the tile's size).
+ */
 .demandTiles {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -1633,7 +1769,7 @@ button.actionType:focus-visible {
   padding: var(--space-16);
   border: 0;
   border-radius: var(--radius-12);
-  background: var(--color-surfaces-overlay);
+  background: var(--color-gray-fill-weaker);
   color: var(--color-gray-text-strong);
   font-family: inherit;
   text-align: start;
@@ -1643,16 +1779,11 @@ button.actionType:focus-visible {
 .demandTile > span:first-child {
   color: var(--color-gray-text-weak);
 }
-.demandTile > span:first-child strong {
-  color: var(--color-gray-text-strong);
-}
 .demandTile:hover {
   box-shadow: inset 0 0 0 var(--stroke-width-1) var(--color-brand-teal-stroke-weak);
 }
 .demandTile[aria-pressed='true'] {
-  /* The teal tint over the card color (the token is see-through) */
-  background: linear-gradient(var(--color-brand-teal-fill-weaker), var(--color-brand-teal-fill-weaker)) var(--color-surfaces-overlay);
-  box-shadow: inset 0 0 0 var(--stroke-width-2) var(--color-brand-teal-stroke-strong);
+  box-shadow: inset 0 0 0 var(--stroke-width-2) var(--color-brand-teal-stroke-strongest);
 }
 .demandTile:focus-visible {
   outline: var(--stroke-width-2) solid var(--color-gray-stroke-weak);
@@ -1662,4 +1793,37 @@ button.actionType:focus-visible {
   display: flex;
   flex-direction: column;
   gap: var(--space-16);
+}
+/*
+ * Items › Stock › By Item (Figma 1192:31502): each item a bold row on Surfaces/Base that opens to its warehouses, plain
+ * rows indented under the item's name that alternate Surfaces/Sunken and Surfaces/Overlay. Only item rows have a
+ * checkbox.
+ */
+.byItemRow {
+  --row-bg: var(--color-surfaces-base);
+}
+.byItemWarehouseRow {
+  --row-bg: var(--color-surfaces-overlay);
+}
+.byItemSunken {
+  --row-bg: var(--color-surfaces-sunken);
+}
+.byItemWarehouseRow > [role='row'] > [role='cell']:first-child > * {
+  display: none;
+}
+.byItemName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+/* Holds the chevron's place on an item with no stock */
+.byItemNoToggle {
+  flex: none;
+  width: 16px;
+}
+/* Figma: the warehouse name starts 32px in from the item number */
+.byItemWarehouse {
+  padding-inline-start: calc(var(--space-24) + var(--space-32));
+  color: var(--color-gray-text-weak);
 }

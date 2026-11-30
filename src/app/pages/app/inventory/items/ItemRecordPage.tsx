@@ -163,8 +163,22 @@ export function ItemRecordPage() {
     setNotice(null);
     setEditNotice(true);
     if (tab !== 'details' && tab !== 'cost') setParams({}, { replace: true });
-    if (tab !== 'cost')
-      window.setTimeout(() => document.getElementById('item-identification')?.closest('section')?.querySelector<HTMLElement>('input, textarea')?.focus(), 0);
+    if (tab === 'cost') return;
+    // From another tab, Details takes a moment to arrive: look for Item Name for up to about a second
+    const started = performance.now();
+    const focusItemName = () => {
+      const field = document.getElementById('item-identification')?.closest('section')?.querySelector<HTMLElement>('input, textarea');
+      if (!field) {
+        if (performance.now() - started < 1000) requestAnimationFrame(focusItemName);
+        return;
+      }
+      // The cursor goes into Item Name only when it's on screen and not under the Sticky bar. Focusing a field the
+      // page has scrolled past would scroll back up to it, so from the Sticky bar further down the page stays put, and
+      // focus stays on the button (Edit turns into Save in place).
+      const box = field.getBoundingClientRect();
+      if (field.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))) field.focus();
+    };
+    requestAnimationFrame(focusItemName);
   }
   // Cancel: back to what's saved, read-only again
   function cancelEditing() {

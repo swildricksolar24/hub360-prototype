@@ -23,6 +23,7 @@ import warehouseStyles from '../warehouses.module.css';
 import { deactivateItem, deleteOrDeactivate, itemPath, mergeItems, setItems, usedIn, useItems } from './itemStore';
 import { AddItemModal, DeactivateItemModal, DeleteItemsModal, MergeItemsModal } from './ItemModals';
 import { ColumnsModal, MenuButton, nextSort, sortRows, StatusPill, useSelection } from './shared';
+import { BY_ITEM_COLUMN_OPTIONS, ByItemStockTable, DEFAULT_BY_ITEM_COLUMNS } from './ByItemStockTable';
 import { DEFAULT_STOCK_COLUMNS, lineId, rollUpStock, STOCK_COLUMN_OPTIONS, StockTable, type StockLine } from './StockTable';
 import record from '../record.module.css';
 import styles from './items.module.css';
@@ -112,6 +113,7 @@ export function ItemsPage() {
   const [pageSize, setPageSize] = useState(10);
   const [columns, setColumns] = useState(OVERVIEW_COLUMNS.map(c => c.key));
   const [stockColumns, setStockColumns] = useState(DEFAULT_STOCK_COLUMNS);
+  const [byItemColumns, setByItemColumns] = useState(DEFAULT_BY_ITEM_COLUMNS);
   const [stockView, setStockView] = useState('warehouse');
   const sel = useSelection();
   // The Stock view's checked lines (its own selection: a line is an item in one warehouse location, or a whole item)
@@ -315,12 +317,25 @@ export function ItemsPage() {
             {/* The tiny (32px) switch, like the toolbar's Overview | Stock: the picked view is pressed */}
             <ButtonGroup size="small" aria-label="Stock view" className={styles.stockSwitch}>
               {STOCK_VIEWS.map(v => (
-                <ButtonGroupItem key={v.id} aria-pressed={stockView === v.id} onClick={() => setStockView(v.id)}>
+                <ButtonGroupItem
+                  key={v.id}
+                  aria-pressed={stockView === v.id}
+                  onClick={() => {
+                    // The two views check different rows (a location line vs a whole item), so a switch clears them
+                    if (v.id !== stockView) stockSel.clear();
+                    setStockView(v.id);
+                  }}
+                >
                   {v.label}
                 </ButtonGroupItem>
               ))}
             </ButtonGroup>
-            <StockTable lines={stockLines} columns={stockColumns} label={stockView === 'item' ? 'Item stock by item' : 'Item stock by warehouse'} view={stockView} selection={stockSel} />
+            {stockView === 'item' ? (
+              // Figma 1192:31502: each item opens to its warehouses
+              <ByItemStockTable items={filtered} columns={byItemColumns} selection={stockSel} expandAll={!!query.trim()} />
+            ) : (
+              <StockTable lines={stockLines} columns={stockColumns} label="Item stock by warehouse" view={stockView} selection={stockSel} />
+            )}
           </div>
         ) : (
           <>
@@ -503,11 +518,12 @@ export function ItemsPage() {
 
       <ColumnsModal
         open={columnsOpen}
-        columns={mode === 'stock' ? STOCK_COLUMN_OPTIONS : OVERVIEW_OPTIONS}
-        visible={mode === 'stock' ? stockColumns : columns}
+        columns={mode === 'stock' ? (stockView === 'item' ? BY_ITEM_COLUMN_OPTIONS : STOCK_COLUMN_OPTIONS) : OVERVIEW_OPTIONS}
+        visible={mode === 'stock' ? (stockView === 'item' ? byItemColumns : stockColumns) : columns}
         onClose={() => setColumnsOpen(false)}
         onApply={keys => {
-          if (mode === 'stock') setStockColumns(keys);
+          if (mode === 'stock' && stockView === 'item') setByItemColumns(keys);
+          else if (mode === 'stock') setStockColumns(keys);
           else setColumns(keys);
           setColumnsOpen(false);
         }}

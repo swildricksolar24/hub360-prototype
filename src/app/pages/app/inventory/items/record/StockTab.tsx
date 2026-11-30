@@ -8,6 +8,7 @@ import { EditableCell } from '../../../../../../components/EditableCell/Editable
 import { Icon } from '../../../../../../components/Icon/Icon';
 import { PageTracker } from '../../../../../../components/PageTracker/PageTracker';
 import { Toast } from '../../../../../../components/Toast/Toast';
+import { AppLink } from '../../../../../components/AppLink';
 import { AppModal } from '../../../../../components/AppModal';
 import { useColumnFilters } from '../../ColumnFilter';
 import { codeOf } from '../../record/locationTree';
@@ -42,6 +43,8 @@ const VIEWS: { value: View; label: string }[] = [
 ];
 
 const SEARCH_PLACEHOLDER = 'Search by name or code (e.g. A-01-02)';
+/** A warehouse's record (its name in the Current and Ordering tables links there). */
+const warehousePath = (code: string) => `/app/inventory/warehouses/${encodeURIComponent(code)}`;
 const UPLOAD_NOTE = 'Uploading stock from a spreadsheet isn’t part of this prototype yet.';
 
 /* ---------- Current ---------- */
@@ -340,7 +343,12 @@ function CurrentView({ item, nameOf, switcher, onInfo, onNotice, onAdd }: ViewPr
                     >
                       <Icon name={isOpen ? 'chevron-down' : 'chevron-right'} size={16} color="currentColor" />
                     </button>
-                    <strong>{r.name}</strong>
+                    {/* The warehouse name opens its record */}
+                    <strong>
+                      <AppLink to={warehousePath(r.code)} size="small">
+                        {r.name}
+                      </AppLink>
+                    </strong>
                   </span>
                 ),
                 lot: '',
@@ -416,17 +424,6 @@ function OrderingView({ item, nameOf, switcher, onInfo, onNotice }: ViewProps) {
 
   return (
     <>
-      {/* Figma's Average Demand tiles, over the card: the chosen one sets Projected Requirement */}
-      <div className={styles.demandTiles} role="group" aria-label="Average demand">
-        {DEMAND_WINDOWS.map(d => (
-          <button key={d} type="button" className={styles.demandTile} aria-pressed={d === days} onClick={() => setDays(d)}>
-            <span className="text-tiny-regular">
-              <strong className="text-tiny-bold">{d} Day</strong> (Average Demand)
-            </span>
-            <span className="text-heading-3-bold">{count(demandFor(item, d))}</span>
-          </button>
-        ))}
-      </div>
       <section className={record.card} aria-label="Ordering levels">
         <Summary
           items={[
@@ -462,6 +459,18 @@ function OrderingView({ item, nameOf, switcher, onInfo, onNotice }: ViewProps) {
             </Button>
           }
         />
+        {/* Figma 1272:81204: the Average Demand tiles between the toolbar and the table; the chosen one sets Projected
+            Requirement */}
+        <div className={styles.demandTiles} role="group" aria-label="Average demand">
+          {DEMAND_WINDOWS.map(d => (
+            <button key={d} type="button" className={styles.demandTile} aria-pressed={d === days} onClick={() => setDays(d)}>
+              <span className="text-tiny-regular">
+                <strong className="text-tiny-bold">{d} Day</strong> (Average Demand)
+              </span>
+              <span className="text-heading-3-bold">{count(demandFor(item, d))}</span>
+            </button>
+          ))}
+        </div>
         <div className={warehouseStyles.tableBox} ref={filters.boxRef}>
           <DataTable
             aria-label={`Ordering levels for ${item.name}`}
@@ -478,7 +487,11 @@ function OrderingView({ item, nameOf, switcher, onInfo, onNotice }: ViewProps) {
               const errors = levelErrors(r.levels);
               const status = orderingStatus(item, r.code);
               return {
-                name: r.name,
+                name: (
+                  <AppLink to={warehousePath(r.code)} size="small">
+                    {r.name}
+                  </AppLink>
+                ),
                 ...Object.fromEntries(
                   LEVEL_KEYS.map(k => [
                     k,

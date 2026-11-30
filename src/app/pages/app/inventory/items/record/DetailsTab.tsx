@@ -13,7 +13,6 @@ import { SearchInput } from '../../../../../../components/SearchBar/SearchBar';
 import { Tag } from '../../../../../../components/Tag/Tag';
 import { TextArea } from '../../../../../../components/TextArea/TextArea';
 import { TextInput } from '../../../../../../components/TextInput/TextInput';
-import { UploadFile } from '../../../../../../components/UploadFile/UploadFile';
 import { Toggle } from '../../../../../../components/Toggle/Toggle';
 import { useAuth } from '../../../../../auth/AuthContext';
 import { AppLink } from '../../../../../components/AppLink';
@@ -22,6 +21,7 @@ import { useHelperFlag } from '../../../../../shell/helperFlags';
 import { ColumnFilter, filterOptions, matchesFilters, withFilter, type ColumnFilters } from '../../ColumnFilter';
 import { RowMenu } from '../../record/RowMenu';
 import { TableToolbar, useColumns, useTableControls } from '../../record/tableKit';
+import { imagePreviews, photoFor } from './photos';
 import {
   allCompliance,
   CATEGORIES,
@@ -886,18 +886,10 @@ function useReorder<T>(list: T[], onReorder: (next: T[]) => void) {
   return { item, move };
 }
 
-/** Pictures of photos added this session, by file name (the prototype keeps only names; a reload drops these). */
-const imagePreviews = new Map<string, string>();
-/**
- * The sample items' photos (assets/item-photos, credited in its CREDITS.md), by file: "Front View.jpg" shows
- * front-view.jpg.
- */
-const SAMPLE_PHOTOS = Object.fromEntries(
-  Object.entries(import.meta.glob<string>('../../../../../assets/item-photos/*.jpg', { eager: true, import: 'default' })).map(([path, url]) => [path.split('/').pop()!, url]),
-);
-const photoFor = (name: string) => imagePreviews.get(name) ?? SAMPLE_PHOTOS[name.toLowerCase().replace(/\s+/g, '-')];
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_IMAGE = 25 * 1024 * 1024;
+/** The gallery's places: the main image, 2 beside it and 3 under it. Empty ones show a placeholder. */
+const IMAGE_SLOTS = 6;
 
 function ImagesCard({ draft, set, onNotice }: { draft: DetailsDraft; set: SetField; onNotice: (t: string) => void }) {
   const file = useRef<HTMLInputElement>(null);
@@ -967,11 +959,9 @@ function ImagesCard({ draft, set, onNotice }: { draft: DetailsDraft; set: SetFie
         </>
       }
     >
-      {images.length === 0 ? (
-        // No photos yet: the Volt upload drop zone (drag photos onto it, or browse)
-        <UploadFile multiple accept="image/jpeg,image/png,image/webp" hint="JPG, PNG or WebP up to 25 MB" onFiles={addFiles} disabled={locked} />
-      ) : (
-        // With photos: drop more anywhere on the gallery; it outlines in teal while files are over it
+      {
+        // Every item shows the six places, filled or not; drop photos anywhere on the gallery (it outlines in teal while
+        // files are over it)
         <ul className={styles.gallery} aria-label="Images" data-dropping={dropping || undefined} {...(locked ? {} : dropProps)}>
           {images.map((name, i) => (
             <li key={name} className={styles.imageTile} title={name} {...drag.item(i)}>
@@ -995,8 +985,34 @@ function ImagesCard({ draft, set, onNotice }: { draft: DetailsDraft; set: SetFie
               </span>
             </li>
           ))}
+          {/* The empty slots up to IMAGE_SLOTS (main + 2 beside it + 3 under it), each like the Volt upload drop zone;
+              while editing, one opens the file picker */}
+          {Array.from({ length: Math.max(0, IMAGE_SLOTS - images.length) }, (_, i) => {
+            // With no photos, the first place is the empty main image: bigger, with a line on how to add photos
+            const main = images.length === 0 && i === 0;
+            const face = (
+              <>
+                <Icon name="photo" size={main ? 32 : 24} color="currentColor" />
+                {main && <span className="text-small-regular">{locked ? 'No images yet' : 'Drop photos here, or click to upload'}</span>}
+              </>
+            );
+            return (
+              <li key={`slot-${i}`} className={styles.imageSlot}>
+                <svg className={styles.slotDash} aria-hidden>
+                  <rect x="0" y="0" width="100%" height="100%" />
+                </svg>
+                {locked ? (
+                  <span className={styles.slotFace}>{face}</span>
+                ) : (
+                  <button type="button" className={styles.slotButton} aria-label={main ? 'Add images' : 'Add an image'} title="Add an image" onClick={() => file.current?.click()}>
+                    {face}
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
-      )}
+      }
       <p className={`text-small-regular ${styles.cardHint}`}>
         The large image is the main image on lists, quotes and the catalog. Drag another to the front to make it the main
         image. JPG, PNG or WebP up to 25 MB.

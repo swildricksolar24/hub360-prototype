@@ -25,7 +25,8 @@ export const lineId = (l: StockLine) => l.stock?.id ?? `${l.item.id}-no-stock`;
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 /**
- * By Item (Figma 681:14475's By Item tab): one line per item, its amounts added up across its warehouses. Warehouse
+ * A whole item as one stock line, its amounts added up across its warehouses. The Items list's By Item table
+ * (ByItemStockTable) draws its own rows now; this line still gives each item row its id and feeds Actions ▾. Warehouse
  * is the code when there's one ("N warehouses" otherwise), Location the same; an item with no stock keeps "—".
  */
 export function rollUpStock(item: Item): StockLine {
@@ -218,7 +219,15 @@ export function StockTable({
                 />
               ),
               category: l.item.category || '—',
-              warehouse: l.stock?.warehouse ?? '—',
+              // The warehouse opens its record (a rolled-up "N warehouses" line has no one warehouse to open)
+              warehouse:
+                l.stock && (!l.parts || new Set(l.parts.map(s => s.warehouse)).size === 1) ? (
+                  <AppLink to={`/app/inventory/warehouses/${encodeURIComponent(l.parts?.[0]?.warehouse ?? l.stock.warehouse)}`} size="small">
+                    {l.stock.warehouse}
+                  </AppLink>
+                ) : (
+                  (l.stock?.warehouse ?? '—')
+                ),
               onHand: n(value(l, 'onHand') as number),
               allocated: n(value(l, 'allocated') as number),
               committed: n(value(l, 'committed') as number),

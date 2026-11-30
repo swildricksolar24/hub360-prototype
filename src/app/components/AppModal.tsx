@@ -21,8 +21,11 @@ export type AppModalAction = {
 
 export type AppModalProps = {
   open: boolean;
-  /** Close button, Escape, clicking the scrim, and the default secondary action. */
-  onClose: () => void;
+  /**
+   * Close button, Escape, clicking the scrim, and the default secondary action. Leave it out for a blocking dialog:
+   * no close button or Cancel, and Escape and the scrim do nothing.
+   */
+  onClose?: () => void;
   title: ReactNode;
   /** The line right under the title, in the header (Figma "Modal - Dynamic" `Description`). */
   description?: ReactNode;
@@ -76,7 +79,7 @@ function ActionButton({ action, variant }: { action: AppModalAction; variant: 'o
  *   action on the right.
  */
 export function AppModal({ onClose, primaryAction, secondaryAction, startAction, footerNote, width, scrollable, children, ...rest }: AppModalProps) {
-  const secondary = secondaryAction === false ? null : (secondaryAction ?? { label: 'Cancel', onClick: onClose });
+  const secondary = secondaryAction === false ? null : (secondaryAction ?? (onClose ? { label: 'Cancel', onClick: onClose } : null));
   const start = startAction ? (
     <ActionButton action={startAction} variant={startAction.danger ? 'red-outline' : startAction.icon ? 'primary' : 'outline'} />
   ) : (

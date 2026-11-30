@@ -1,15 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../../../../components/Button/Button';
+import { DataTable, type DataColumn } from '../../../../../../components/DataTable/DataTable';
+import { Dropdown } from '../../../../../../components/Dropdown/Dropdown';
 import { Icon } from '../../../../../../components/Icon/Icon';
 import { IconButton } from '../../../../../../components/IconButton/IconButton';
 import { Message } from '../../../../../../components/Message/Message';
+import { Tag } from '../../../../../../components/Tag/Tag';
 import { TextArea } from '../../../../../../components/TextArea/TextArea';
 import { TextInput } from '../../../../../../components/TextInput/TextInput';
 import { UploadFile } from '../../../../../../components/UploadFile/UploadFile';
 import { useAuth } from '../../../../../auth/AuthContext';
 import { AppModal } from '../../../../../components/AppModal';
 import { useHelperFlag } from '../../../../../shell/helperFlags';
-import { FILE_ICON, isImage, today, TYPE_ICON, type FileType, type Item, type ItemFile } from '../itemData';
+import { FILE_ICON, isImage, today, TYPE_ICON, type FileType, type FileVersion, type Item, type ItemFile } from '../itemData';
+import { fileSize, fileTag, fileVersion, fileVersions, formatSize, KEEP_VERSIONS, uploaded, usedAs } from './fileInfo';
+import { imagePreviews, photoFor } from './photos';
 import { updateItem } from '../itemStore';
 import { required, requiredNote } from '../shared';
 import record from '../../record.module.css';
@@ -85,23 +90,6 @@ export function FileTypeLabel({ type }: { type: FileType }) {
       <Icon name={FILE_ICON[type]} size={20} color="currentColor" className={styles.glyph} />
       {type}
     </span>
-  );
-}
-
-/** A preview card: the prototype keeps no file contents, so it shows the type's icon, the name and the description. */
-function Preview({ file }: { file: ItemFile }) {
-  return (
-    <div className={styles.preview}>
-      <Icon name={FILE_ICON[file.type]} size={64} color="currentColor" />
-      <p className="text-large-bold">{file.name}</p>
-      <p className="text-medium-regular">{file.description || 'No description yet.'}</p>
-      {file.url && (
-        <a className="text-medium-regular" href={file.url} target="_blank" rel="noreferrer">
-          {file.url}
-        </a>
-      )}
-      <p className="text-small-regular">This prototype keeps the file’s details only, so there’s no preview of its contents.</p>
-    </div>
   );
 }
 
@@ -312,13 +300,57 @@ export function UrlFileModal({
   );
 }
 
-/* ---------- View File ---------- */
+/* ---------- File Viewer ---------- */
+
+/** "Front View.png": the name with its type (a link has none). */
+export const fullName = (f: ItemFile) => `${f.name}${f.type === 'url' ? '' : `.${f.type}`}`;
 
 /**
- * View File (ITEMS.md §3): the file's title with ← / → to step through the folder's files, a preview, Edit, Download
- * and Set as Profile Image (images only), and a red Delete.
+ * The preview (Figma 1167:59921): a photo shows its picture when there is one; a PDF or document shows a drawn page;
+ * anything else shows its type's icon. The prototype keeps no file contents.
+ */
+function FilePreview({ file, itemName }: { file: ItemFile; itemName: string }) {
+  const photo = isImage(file.type) ? (photoFor(`${file.name}.jpg`) ?? photoFor(fullName(file))) : undefined;
+  if (photo) return <img className={styles.viewerPhoto} src={photo} alt={file.description || file.name} />;
+  if (file.type === 'pdf' || file.type === 'doc') {
+    // Figma draws the first page: a title, a subtitle and lines of text
+    const lines = [100, 100, 60, 100, 100, 60, 100, 100, 60];
+    return (
+      <>
+        <div className={styles.viewerPage} aria-hidden>
+          <span className="text-large-bold">{itemName.toUpperCase()}</span>
+          <span className="text-tiny-regular">{file.name}</span>
+          {lines.map((w, i) => (
+            <span key={i} className={styles.viewerLine} style={{ width: `${w}%` }} />
+          ))}
+        </div>
+        <span className="text-tiny-regular">Page 1 of 2</span>
+      </>
+    );
+  }
+  return (
+    <div className={styles.viewerIcon}>
+      <Icon name={FILE_ICON[file.type]} size={96} color="currentColor" />
+      {file.url ? (
+        <a className="text-medium-regular" href={file.url} target="_blank" rel="noreferrer">
+          {file.url}
+        </a>
+      ) : (
+        <span className="text-small-regular">This prototype keeps the file’s details only, so there’s no preview of its contents.</span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * File Viewer (Figma "File Viewer (Improved)" 1167:59921, ITEMS.md §3), from a file's name in Files: the name with
+ * "3 of 14 · folder" under it and ← / → in the header; a large preview; a Details panel (Tag, Used as, Type · size,
+ * Version, Uploaded, Folder, Stored in, the description) and every action in one column: Download, Upload New Version,
+ * Version History, Set as Profile Image (photos), Edit Details, Move to Folder, Archive and Delete. Nothing is edited in
+ * the viewer itself, so it has no Cancel / Save.
  */
 export function ViewFileModal({
+  item,
   files,
   fileId,
   profileImage,
@@ -328,10 +360,12 @@ export function ViewFileModal({
   onDownload,
   onSetProfile,
   onDelete,
+  onUpdate,
 }: {
+  item: Item;
   /** The files to step through, in the table's order. */
   files: ItemFile[];
-  /** The file shown; null closes the modal. */
+  /** The file shown; null closes the viewer. */
   fileId: string | null;
   profileImage?: string;
   onFileChange: (id: string) => void;
@@ -340,70 +374,243 @@ export function ViewFileModal({
   onDownload: (file: ItemFile) => void;
   onSetProfile: (file: ItemFile) => void;
   onDelete: (file: ItemFile) => void;
+  /** Saves a change to the file (a new version, a restore, a move, archiving) and shows the notice. */
+  onUpdate: (id: string, change: (file: ItemFile) => ItemFile, notice: string) => void;
 }) {
+  const versionInput = useRef<HTMLInputElement>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [moving, setMoving] = useState(false);
   const index = files.findIndex(f => f.id === fileId);
   const file = files[index];
   const step = (by: number) => {
     const next = files[index + by];
     if (next) onFileChange(next.id);
   };
+  const folderName = (id: string | null) => (id ? (item.files.find(f => f.id === id)?.name ?? 'Home') : 'Home');
+
+  /** A new current version (an upload or a restore); the one it replaces joins the kept versions. */
+  function newVersion(f: ItemFile, size: number, notice: (v: number) => string) {
+    const current = fileVersion(f);
+    const kept = [{ version: current, modified: f.modified, modifiedBy: f.modifiedBy, size: fileSize(f) }, ...fileVersions(f)].slice(0, KEEP_VERSIONS);
+    onUpdate(f.id, x => ({ ...x, version: current + 1, versions: kept, size }), notice(current + 1));
+  }
+
+  const details: [string, string][] = file
+    ? [
+        ['Tag', fileTag(file)],
+        ['Used as', usedAs(file, item)],
+        ['Type · size', [file.type === 'url' ? 'Link' : file.type.toUpperCase(), formatSize(fileSize(file))].filter(Boolean).join(' · ')],
+        ['Version', `v${fileVersion(file)} · keeps the last ${KEEP_VERSIONS} earlier versions`],
+        ['Uploaded', uploaded(file)],
+        ['Folder', folderName(file.folder)],
+        ['Stored in', `Content & Resource Management (linked to ${item.id})`],
+      ]
+    : [];
+
+  return (
+    <>
+      <AppModal
+        open={!!file}
+        onClose={onClose}
+        // Figma 1400px; a narrower window shrinks it to fit
+        width={1400}
+        title={file ? fullName(file) : ''}
+        description={file ? `${index + 1} of ${files.length} · ${folderName(file.folder)}` : undefined}
+        headerActions={
+          <>
+            <IconButton size="medium" icon="chevron-left" label="Previous file" disabled={index <= 0} onClick={() => step(-1)} />
+            <IconButton size="medium" icon="chevron-right" label="Next file" disabled={index >= files.length - 1} onClick={() => step(1)} />
+          </>
+        }
+        secondaryAction={false}
+      >
+        {file && (
+          <div
+            className={styles.viewer}
+            onKeyDown={e => {
+              if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+              if (e.key === 'ArrowLeft') step(-1);
+              if (e.key === 'ArrowRight') step(1);
+            }}
+          >
+            <div className={styles.viewerPreview}>
+              <FilePreview file={file} itemName={item.name} />
+            </div>
+            <div className={styles.viewerDetails}>
+              <h3 className="text-large-bold">Details</h3>
+              <dl className={styles.viewerFacts}>
+                {details.map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-medium-regular">{label}</dt>
+                    <dd className="text-medium-bold">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="text-medium-regular">Description: {file.description || 'None yet.'}</p>
+              {!file.active && <p className={`text-small-regular ${styles.muted}`}>This file is archived (inactive). Restore it to make it active again.</p>}
+              <div className={styles.viewerActions}>
+                <Button size="medium" variant="primary" icon="export-download" onClick={() => onDownload(file)}>
+                  Download
+                </Button>
+                {file.type !== 'url' && (
+                  <Button size="medium" variant="primary" icon="upload" onClick={() => versionInput.current?.click()}>
+                    Upload New Version
+                  </Button>
+                )}
+                <Button size="medium" variant="primary" icon="schedule" onClick={() => setHistoryOpen(true)}>
+                  Version History
+                </Button>
+                {isImage(file.type) && (
+                  <Button size="medium" variant="primary" icon="photo" disabled={profileImage === file.name} onClick={() => onSetProfile(file)}>
+                    {profileImage === file.name ? 'Profile Image' : 'Set as Profile Image'}
+                  </Button>
+                )}
+                <Button size="medium" variant="primary" icon="edit" onClick={() => onEdit(file)}>
+                  Edit Details
+                </Button>
+                <Button size="medium" variant="primary" icon="folder" onClick={() => setMoving(true)}>
+                  Move to Folder
+                </Button>
+                {/* Archive makes the file inactive (Deactivate in Actions ▾); an archived file can come back */}
+                <Button
+                  size="medium"
+                  variant="outline"
+                  onClick={() => onUpdate(file.id, f => ({ ...f, active: !f.active }), `${file.name} ${file.active ? 'archived' : 'restored from the archive'}.`)}
+                >
+                  {file.active ? 'Archive' : 'Restore from Archive'}
+                </Button>
+                <Button size="medium" variant="brand-red" onClick={() => onDelete(file)}>
+                  Delete
+                </Button>
+              </div>
+              <input
+                ref={versionInput}
+                type="file"
+                hidden
+                onChange={e => {
+                  const chosen = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!chosen) return;
+                  if (isImage(file.type) && chosen.type.startsWith('image/')) imagePreviews.set(`${file.name}.jpg`, URL.createObjectURL(chosen));
+                  newVersion(file, chosen.size, v => `${file.name} is now version ${v}.`);
+                }}
+              />
+            </div>
+          </div>
+        )}
+      </AppModal>
+
+      <VersionHistoryModal
+        file={historyOpen ? (file ?? null) : null}
+        onClose={() => setHistoryOpen(false)}
+        onRestore={v => {
+          if (!file) return;
+          newVersion(file, v.size, n => `Version ${v.version} of ${file.name} was restored as version ${n}.`);
+          setHistoryOpen(false);
+        }}
+      />
+      <MoveFileModal
+        file={moving ? (file ?? null) : null}
+        folders={item.files.filter(f => f.type === 'Folder')}
+        folderName={folderName}
+        onClose={() => setMoving(false)}
+        onMove={folder => {
+          if (!file) return;
+          setMoving(false);
+          onUpdate(file.id, f => ({ ...f, folder }), `${file.name} was moved to ${folderName(folder)}.`);
+        }}
+      />
+    </>
+  );
+}
+
+const VERSION_COLUMNS: DataColumn[] = [
+  { key: 'version', label: 'Version', width: 110, sortable: false },
+  { key: 'modified', label: 'Date', width: 'fill', sortable: false },
+  { key: 'by', label: 'By', width: 'fill', sortable: false },
+  { key: 'size', label: 'Size', width: 110, sortable: false },
+  { key: 'restore', label: 'Restore', labelHidden: true, width: 120, sortable: false },
+];
+
+/** Version History: the current version and the earlier ones kept; Restore makes an earlier one the newest version. */
+function VersionHistoryModal({ file, onClose, onRestore }: { file: ItemFile | null; onClose: () => void; onRestore: (v: FileVersion) => void }) {
+  const rows = file
+    ? [
+        { id: 'current', version: fileVersion(file), modified: file.modified, modifiedBy: file.modifiedBy, size: fileSize(file), current: true },
+        ...fileVersions(file).map(v => ({ id: `v${v.version}`, ...v, current: false })),
+      ]
+    : [];
   return (
     <AppModal
       open={!!file}
       onClose={onClose}
-      title={file ? `${file.name}${file.type === 'url' ? '' : `.${file.type}`}` : ''}
+      title="Version History"
+      description={file ? `${fullName(file)} keeps its last ${KEEP_VERSIONS} earlier versions. Restoring one makes it the newest version.` : undefined}
       secondaryAction={{ label: 'Close', onClick: onClose }}
-      startAction={file && { label: 'Delete', danger: true, onClick: () => onDelete(file) }}
     >
       {file && (
-        <div
-          className={styles.modalBody}
-          onKeyDown={e => {
-            if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-            if (e.key === 'ArrowLeft') step(-1);
-            if (e.key === 'ArrowRight') step(1);
-          }}
-        >
-          <div className={styles.previewNav}>
-            <IconButton size="medium" icon="arrow-left" label="Previous file" disabled={index <= 0} onClick={() => step(-1)} />
-            <span className="text-medium-regular" aria-live="polite">
-              {index + 1} of {files.length}
-            </span>
-            <IconButton size="medium" icon="arrow-right" label="Next file" disabled={index >= files.length - 1} onClick={() => step(1)} />
-          </div>
-          <Preview file={file} />
-          <div className={styles.previewMeta}>
-            <span className="text-small-regular">
-              <strong>Type</strong>
-              <br />
-              <FileTypeLabel type={file.type} />
-            </span>
-            <span className="text-small-regular">
-              <strong>Modified</strong>
-              <br />
-              {file.modified}
-            </span>
-            <span className="text-small-regular">
-              <strong>Modified By</strong>
-              <br />
-              {file.modifiedBy}
-            </span>
-          </div>
-          <div className={styles.previewActions}>
-            <Button size="medium" variant="outline" icon="edit" onClick={() => onEdit(file)}>
-              Edit
-            </Button>
-            <Button size="medium" variant="outline" icon="export-download" onClick={() => onDownload(file)}>
-              Download
-            </Button>
-            {isImage(file.type) && (
-              <Button size="medium" variant="outline" icon="photo" disabled={profileImage === file.name} onClick={() => onSetProfile(file)}>
-                {profileImage === file.name ? 'Profile Image' : 'Set as Profile Image'}
+        <DataTable
+          aria-label={`Versions of ${file.name}`}
+          columns={VERSION_COLUMNS}
+          rows={rows}
+          rowLabel={r => `Version ${r.version}`}
+          cells={r => ({
+            version: r.current ? (
+              <span className={styles.versionCurrent}>
+                v{r.version} <Tag size="small">Current</Tag>
+              </span>
+            ) : (
+              `v${r.version}`
+            ),
+            modified: r.modified,
+            by: r.modifiedBy,
+            size: formatSize(r.size) || '—',
+            restore: r.current ? null : (
+              <Button size="small" variant="outline" onClick={() => onRestore(r)}>
+                Restore
               </Button>
-            )}
-          </div>
-        </div>
+            ),
+          })}
+        />
       )}
+    </AppModal>
+  );
+}
+
+/** Move to Folder: pick Home or one of the item's folders. */
+function MoveFileModal({
+  file,
+  folders,
+  folderName,
+  onClose,
+  onMove,
+}: {
+  file: ItemFile | null;
+  folders: ItemFile[];
+  folderName: (id: string | null) => string;
+  onClose: () => void;
+  onMove: (folder: string | null) => void;
+}) {
+  const [to, setTo] = useState('home');
+  useEffect(() => {
+    if (file) setTo(file.folder ?? 'home');
+  }, [file]);
+  const target = to === 'home' ? null : to;
+  return (
+    <AppModal
+      open={!!file}
+      onClose={onClose}
+      width={640}
+      title="Move to Folder"
+      description={file ? `${fullName(file)} is in ${folderName(file.folder)}.` : undefined}
+      primaryAction={{ label: 'Move', disabled: !file || target === file.folder, onClick: () => onMove(target) }}
+    >
+      <Dropdown
+        label="Folder"
+        value={to}
+        onChange={v => setTo(String(v))}
+        options={[{ value: 'home', label: 'Home' }, ...folders.map(f => ({ value: f.id, label: f.name }))]}
+      />
     </AppModal>
   );
 }
