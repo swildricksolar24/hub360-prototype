@@ -1,0 +1,7 @@
+.card {
+  max-width: 640px; /* a readable line, as the DB file's empty states; no token */
+}
+.text {
+  margin: 0;
+  color: var(--color-gray-text-weak);
+}

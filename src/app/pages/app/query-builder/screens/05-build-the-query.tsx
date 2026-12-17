@@ -47,7 +47,9 @@ import {
   type Query,
   type RunResult,
 } from '../query/engine';
+import { PAGE_LOADING, useDoneSteps, useMarkDone, useRun, useSource } from '../prototype/run';
 import { useFillIns, useFlowState, type FillIn } from '../prototype/store';
+import { useHelperFlag } from '../../../../shell/helperFlags';
 import { showToast } from '../prototype/toast';
 import { QbFrame } from '../frame/QbFrame';
 import { Page, PageHeader } from '../frame/Page';
@@ -55,6 +57,21 @@ import styles from './05-build-the-query.module.css';
 
 const PREVIEW_ROWS = 100;
 const VISIBLE_CHIPS = 8;
+/** The New Query run's one data source: the database the user connected */
+const NEW_SOURCE = 'new-query-source';
+const NO_FILL_INS: FillIn[] = [];
+
+/** New Query's sample fill-in: built on order_list only, the one model a new workspace has */
+const openOrdersQuery = (): Query => ({
+  title: 'Open orders',
+  saved: false,
+  models: [{ key: 'order_list', x: slot(0).x, y: slot(0).y }],
+  joins: {},
+  fields: ['order_list.id', 'order_list.proposal_id', 'order_list.account_name', 'order_list.account_rep', 'order_list.doc_status'],
+  filters: [{ id: 'f1', field: 'order_list.doc_status', op: 'is not', value: 'CANCELED' }],
+  sort: { field: 'order_list.created_date', dir: 'desc' },
+  limit: null,
+});
 /** ModelCard's width (ModelCard.module.css), for routing the join lines */
 const CARD_WIDTH = 240;
 /** Canvas slots from the engine (Figma positions), spread out for Volt's wider cards */
@@ -75,7 +92,7 @@ function ago(ms: number) {
 }
 
 /** doc_status values as Volt Badges (Figma: Approved green, Pending amber) */
-const statusBadge = (v: string | number | null): ReactNode => {
+export const statusBadge = (v: string | number | null): ReactNode => {
   const badge = (color: 'green' | 'amber' | 'red' | 'black', label: string) => (
     <Badge shape="pill" color={color}>
       {label}
@@ -99,16 +116,26 @@ const statusBadge = (v: string | number | null): ReactNode => {
 
 export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
   const navigate = useNavigate();
-  const [query, setQueryState] = useFlowState<Query>('05.query', figmaQuery);
-  const [runs, setRuns] = useFlowState<Run[]>('05.runs', () => [{ at: Date.now() - 12_000, mode: 'Preview', rows: PREVIEW_ROWS, ms: 184 }]);
-  const [result, setResult] = useState<RunResult>(() => ({ ...runQuery(query, PREVIEW_ROWS), ms: runs[0]?.ms ?? 184 }));
+  const { fresh, to } = useRun();
+  const markDone = useMarkDone();
+  const source = useSource();
+  const done = useDoneSteps();
+  const loading = useHelperFlag(PAGE_LOADING);
+  // The walkthrough opens on Figma's Orders Report; a new workspace starts with an empty query and no runs
+  const [query, setQueryState] = useFlowState<Query>('05.query', fresh ? blankQuery : figmaQuery);
+  const [runs, setRuns] = useFlowState<Run[]>('05.runs', () =>
+    fresh ? [] : [{ at: Date.now() - 12_000, mode: 'Preview', rows: PREVIEW_ROWS, ms: 184 }],
+  );
+  const [result, setResult] = useState<RunResult>(() =>
+    runs.length ? { ...runQuery(query, PREVIEW_ROWS), ms: runs[0].ms } : { rows: [], total: 0, ms: 0 },
+  );
   const [ranSignature, setRanSignature] = useState(() => signature(query));
   const [ranSql, setRanSql] = useState(() => toSql(query, PREVIEW_ROWS));
   const [running, setRunning] = useState(false);
   const [mode, setMode] = useState<'visual' | 'sql'>('visual');
   const [tab, setTab] = useState('results');
   const [search, setSearch] = useState('');
-  const [openSources, setOpenSources] = useState<Record<string, boolean>>({ 'solartopps-test': true });
+  const [openSources, setOpenSources] = useState<Record<string, boolean>>({ 'solartopps-test': true, [NEW_SOURCE]: true });
   const [chipsExpanded, setChipsExpanded] = useState(false);
   const [editing, setEditing] = useState<string | null>(null); // filter id or 'new'
   const [renaming, setRenaming] = useState(false);
@@ -128,6 +155,10 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
   const stale = signature(query) !== ranSignature;
   const valid = query.models.length > 0 && query.fields.length > 0 && query.filters.every(filterComplete);
   const lastRun = runs[0];
+  /* New Query lists only the models the user has published (Set data rules), under their own connection */
+  const shownSources = fresh
+    ? [{ key: NEW_SOURCE, label: source.name, models: done.includes('model') ? [{ key: 'order_list', label: 'Order list' }] : [] }]
+    : sources;
 
   /* ---------- run ---------- */
   const run = (q: Query = query) => {
@@ -337,13 +368,17 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
 
   /* ---------- fill-ins ---------- */
   const fillIns = useMemo<FillIn[]>(
-    () => [
-      { label: 'Sample query (Orders Report)', apply: () => loadQuery(figmaQuery()) },
-      { label: 'Sample query (Pending approvals)', apply: () => loadQuery(pendingApprovalsQuery()) },
-    ],
-    [],
+    () =>
+      fresh
+        ? [{ label: 'Sample query (Open orders)', apply: () => loadQuery(openOrdersQuery()) }]
+        : [
+            { label: 'Sample query (Orders Report)', apply: () => loadQuery(figmaQuery()) },
+            { label: 'Sample query (Pending approvals)', apply: () => loadQuery(pendingApprovalsQuery()) },
+          ],
+    [fresh],
   );
-  useFillIns('05', fillIns);
+  // Under 06's panel the panel's own fill-ins are the ones to use
+  useFillIns('05', overlay ? NO_FILL_INS : fillIns);
 
   /* ---------- results ---------- */
   const resultFields: FieldRef[] = stale ? JSON.parse(ranSignature).f : query.fields;
@@ -368,9 +403,9 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
   };
 
   return (
-    <QbFrame active="query-builder" breadcrumb={['Data & Analytics', 'Query Builder', query.title]} crumbPaths={[undefined, '/app/query-builder/query']} overlay={overlay}>
+    <QbFrame active="query-builder" breadcrumb={['Data & Analytics', 'Query Builder', query.title]} crumbPaths={[undefined, to('05')]} overlay={overlay}>
       <Page>
-        <Pipeline step={3} onStep={n => navigate(n === 1 ? '/app/query-builder/data-sources/new' : '/app/query-builder/data-models/order-list')} />
+        <Pipeline step={3} onStep={n => navigate(n === 1 ? to('02') : to('04'))} />
 
         <PageHeader
           title={
@@ -404,31 +439,34 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
           subtitle={meta}
           actions={
             <>
-              <div className={styles.menuAnchor}>
-                <Button size="medium" variant="text" aria-expanded={openMenu} onClick={() => setOpenMenu(o => !o)}>
-                  Open…
-                </Button>
-                {openMenu && (
-                  <ContextMenu
-                    className={styles.menu}
-                    aria-label="Saved queries"
-                    autoFocus
-                    onClose={() => setOpenMenu(false)}
-                    items={[
-                      { label: 'Orders Report', make: figmaQuery },
-                      { label: 'Pending approvals', make: pendingApprovalsQuery },
-                      { label: 'Sites by city', make: sitesByCityQuery },
-                    ].map(o => ({
-                      label: o.label,
-                      icon: 'reports',
-                      onSelect: () => {
-                        setOpenMenu(false);
-                        loadQuery(o.make());
-                      },
-                    }))}
-                  />
-                )}
-              </div>
+              {/* Saved queries: a new workspace has none yet */}
+              {!fresh && (
+                <div className={styles.menuAnchor}>
+                  <Button size="medium" variant="text" aria-expanded={openMenu} onClick={() => setOpenMenu(o => !o)}>
+                    Open…
+                  </Button>
+                  {openMenu && (
+                    <ContextMenu
+                      className={styles.menu}
+                      aria-label="Saved queries"
+                      autoFocus
+                      onClose={() => setOpenMenu(false)}
+                      items={[
+                        { label: 'Orders Report', make: figmaQuery },
+                        { label: 'Pending approvals', make: pendingApprovalsQuery },
+                        { label: 'Sites by city', make: sitesByCityQuery },
+                      ].map(o => ({
+                        label: o.label,
+                        icon: 'reports',
+                        onSelect: () => {
+                          setOpenMenu(false);
+                          loadQuery(o.make());
+                        },
+                      }))}
+                    />
+                  )}
+                </div>
+              )}
               <Button size="medium" variant="outline" onClick={newQuery}>
                 + New query
               </Button>
@@ -441,7 +479,8 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
                     return;
                   }
                   setQueryState(q => ({ ...q, saved: true }));
-                  navigate('/app/query-builder/query/publish');
+                  markDone('query');
+                  navigate(to('06'));
                 }}
               >
                 Save report
@@ -455,7 +494,17 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
           <Card mode="title" title="Data models" headingLevel={2} className={styles.models}>
             <SearchBar placeholder="Search models" value={search} onChange={setSearch} />
             <div className={styles.sources}>
-              {sources.map(source => {
+              {fresh && shownSources[0].models.length === 0 && (
+                <div className={styles.noModels}>
+                  <p className={`text-small-regular ${styles.empty}`}>
+                    No published models yet. Publish one on Set data rules and it shows up here.
+                  </p>
+                  <Button size="small" variant="text" icon="arrow-left" onClick={() => navigate(to('04'))}>
+                    Set data rules
+                  </Button>
+                </div>
+              )}
+              {shownSources.map(source => {
                 const list = source.models.filter(matches);
                 if (searchTerm && list.length === 0) return null;
                 const open = searchTerm ? true : Boolean(openSources[source.key]);
@@ -505,7 +554,7 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
                   </div>
                 );
               })}
-              {searchTerm && sources.every(s => !s.models.some(matches)) && <p className={`text-small-regular ${styles.empty}`}>No models match “{search}”</p>}
+              {searchTerm && shownSources.every(s => !s.models.some(matches)) && <p className={`text-small-regular ${styles.empty}`}>No models match “{search}”</p>}
             </div>
           </Card>
 
@@ -640,6 +689,7 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
                 {tab === 'results' && (
                   <DataTable<ResultRow>
                     aria-label="Query results"
+                    loading={loading}
                     columns={resultColumns}
                     rows={resultRows}
                     cells={r =>

@@ -18,7 +18,7 @@ import { NewTabPage, SectionPage } from './pages/app/SectionPage';
 import { ForgotPasswordPage, ResetPasswordPage, ResetSuccessPage, VerifyEmailPage } from './pages/auth/PasswordResetPages';
 import { SignInPage } from './pages/auth/SignInPage';
 import { SignUpPage } from './pages/auth/SignUpPage';
-import { QueryBuilderLayout } from './pages/app/query-builder/QueryBuilderLayout';
+import { NewQueryStart, QueryBuilderLayout } from './pages/app/query-builder/QueryBuilderLayout';
 import { AppShell } from './shell/AppShell';
 import { DEFAULT_SECTION } from './shell/navigation';
 
@@ -31,6 +31,11 @@ const BuildTheQuery = lazy(() => import('./pages/app/query-builder/screens/05-bu
 const PublishTheReport = lazy(() => import('./pages/app/query-builder/screens/06-publish-the-report'));
 const LiveOrdersTable = lazy(() => import('./pages/app/query-builder/screens/07-live-orders-table'));
 const OrderDetailDrawer = lazy(() => import('./pages/app/query-builder/screens/08-order-detail-drawer'));
+// New Query's own 07 / 08: the report the user published and one of its rows
+const PublishedReport = lazy(() => import('./pages/app/query-builder/screens/07-published-report'));
+const PublishedRecord = lazy(() =>
+  import('./pages/app/query-builder/screens/07-published-report').then(m => ({ default: m.PublishedRecord })),
+);
 
 /** Signed-in users skip the sign-in screens. */
 function PublicOnly() {
@@ -76,7 +81,7 @@ export function App() {
             <Route path="inventory/orders/:orderId" element={<OrderRecordPage />} />
             <Route path="new-tab/:id" element={<NewTabPage />} />
             {/* Query Builder flow (Figma DB 11:768): screens 01–08, sharing their prototype data and Helper group */}
-            <Route element={<QueryBuilderLayout />}>
+            <Route element={<QueryBuilderLayout key="walkthrough" run="walkthrough" />}>
               <Route path="query-builder/navigation" element={<AddTheOrdersMenu />} />
               <Route path="query-builder/data-sources" element={<Navigate to="new" replace />} />
               <Route path="query-builder/data-sources/new" element={<ConnectADatabase />} />
@@ -87,6 +92,18 @@ export function App() {
               <Route path="query-builder/query/publish" element={<PublishTheReport />} />
               <Route path="query-builder/orders" element={<LiveOrdersTable />} />
               <Route path="query-builder/orders/:orderId" element={<OrderDetailDrawer />} />
+            </Route>
+            {/* New Query (Tier 2): the same screens from an empty workspace, in build order, with the Query Builder guide */}
+            <Route element={<QueryBuilderLayout key="new-query" run="new-query" />}>
+              <Route path="query-builder/new" element={<NewQueryStart />} />
+              <Route path="query-builder/new/connect" element={<ConnectADatabase />} />
+              <Route path="query-builder/new/table" element={<PickATable />} />
+              <Route path="query-builder/new/model" element={<SetDataRules />} />
+              <Route path="query-builder/new/query" element={<BuildTheQuery />} />
+              <Route path="query-builder/new/publish" element={<PublishTheReport />} />
+              <Route path="query-builder/new/menu" element={<AddTheOrdersMenu />} />
+              <Route path="query-builder/new/report" element={<PublishedReport />} />
+              <Route path="query-builder/new/report/:rowId" element={<PublishedRecord />} />
             </Route>
             {/* New sections: add `<Route path="<section>/<page>" element={…} />` above this generic route. */}
             <Route path=":section/:page?" element={<SectionPage />} />

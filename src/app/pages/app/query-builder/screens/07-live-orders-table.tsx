@@ -20,7 +20,9 @@ import {
   type Order,
   type OrderStatus,
 } from '../data/orders';
+import { PAGE_LOADING } from '../prototype/run';
 import { useFlowState } from '../prototype/store';
+import { useHelperFlag } from '../../../../shell/helperFlags';
 import { showToast } from '../prototype/toast';
 import { QbFrame } from '../frame/QbFrame';
 import { Page, PageHeader } from '../frame/Page';
@@ -174,6 +176,7 @@ export type LiveOrdersScreenProps = {
 /** 07 · Live Orders table (Figma 19:1681). 08 renders it with the order drawer as `overlay`. */
 export function LiveOrdersScreen({ overlay }: LiveOrdersScreenProps) {
   const navigate = useNavigate();
+  const loading = useHelperFlag(PAGE_LOADING);
   const { view, list, update } = useOrdersView();
   const pageCount = Math.max(1, Math.ceil(list.length / view.pageSize));
   const page = Math.min(view.page, pageCount);
@@ -305,6 +308,7 @@ export function LiveOrdersScreen({ overlay }: LiveOrdersScreenProps) {
             columns={columns}
             rows={rows}
             totalRows={orders.length}
+            loading={loading}
             rowLabel={o => `order ${o.id}`}
             sort={view.sort ?? undefined}
             onSortChange={onSort}

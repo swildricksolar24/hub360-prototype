@@ -6,6 +6,7 @@
 import { findItem } from '../pages/app/inventory/items/itemStore';
 import { findOrder } from '../pages/app/inventory/orders/orderStore';
 import { findWarehouse } from '../pages/app/inventory/warehouseStore';
+import { newQueryLabels } from '../pages/app/query-builder/flow';
 
 export type NavPage = {
   id: string;
@@ -43,7 +44,7 @@ export const SECTIONS: NavSection[] = [
     ],
   },
   // The Query Builder flow (Figma "DB" mGnZs7jlgChj7VYOQs93Ph, section 11:768; pages/app/query-builder/), kept in its
-  // own section: its Tier 2 pages are the flow's steps, in order, all under /app/query-builder/. The DB sidebar's
+  // own section: New Query first, then the flow's steps in Figma order, all under /app/query-builder/. The DB sidebar's
   // groups (Workspace › Orders, Build › Navigation, Data & Analytics › Data Sources / Data Models / Query Builder) stay
   // in the screens' breadcrumbs. Its other items (Dashboard, Views, Forms, Reports) aren't built.
   {
@@ -51,6 +52,10 @@ export const SECTIONS: NavSection[] = [
     label: 'Query Builder',
     icon: 'data',
     pages: [
+      // New Query: the flow from an empty workspace, in build order, with the floating Query Builder guide. First, so
+      // the Tier 1 button lands here. Its steps open at /app/query-builder/new/<step> (flow.ts newQueryFlow).
+      { id: 'new', label: 'New Query', icon: 'plus', recordLabel: id => newQueryLabels[id] },
+      // The Figma walkthrough, with its sample data:
       // 01: add the Orders menu item the flow publishes into
       { id: 'navigation', label: 'Navigation', icon: 'menu' },
       // 02–03
