@@ -49,7 +49,6 @@ const schemas = [
   { name: 'reports', tables: 14 },
 ];
 
-
 type Connection = {
   type: DbType | null;
   name: string;
