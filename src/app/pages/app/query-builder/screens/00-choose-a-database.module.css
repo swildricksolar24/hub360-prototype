@@ -1,0 +1,74 @@
+/* 00 · Choose a database (New Query's first screen; built from Figma 02's parts) */
+
+/* The two ways in, side by side */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-20);
+}
+.choice {
+  max-width: 640px; /* a readable line, as NotYet; no token */
+}
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+.text {
+  margin: 0;
+  color: var(--color-gray-text-weak);
+}
+.action {
+  display: flex;
+}
+
+/* Existing databases: 02's option tiles (Surfaces/Overlay, teal when picked), a radio and a status pill each */
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-12);
+  border-radius: var(--radius-8);
+  background: var(--color-surfaces-overlay);
+  box-shadow: inset 0 0 0 var(--stroke-width-1) var(--color-gray-stroke-disabled);
+  transition: background-color 150ms ease;
+}
+.option:not([data-disabled]):hover {
+  background: var(--color-gray-fill-hover);
+}
+.option[data-checked] {
+  background: linear-gradient(var(--color-brand-teal-fill-weaker), var(--color-brand-teal-fill-weaker)) var(--color-surfaces-overlay);
+  box-shadow: inset 0 0 0 var(--stroke-width-2) var(--color-brand-teal-stroke-weak);
+}
+.option[data-disabled] {
+  background: var(--color-gray-fill-disabled);
+  box-shadow: none;
+}
+.radio {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.option[data-disabled] .radio {
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option {
+    transition: none;
+  }
+}
+
+/* Narrower desktop: one above the other */
+@media (max-width: 1279px) {
+  .choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

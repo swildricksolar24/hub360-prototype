@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { QbFrame } from '../frame/QbFrame';
 import { Page, PageHeader } from '../frame/Page';
+import { CONNECTION_FAILS, useChooseSource, useOwnConnection, useRun } from '../prototype/run';
+import { connectionDetail, existingConnections } from '../data/connections';
 import { useFillIns, useFlowState } from '../prototype/store';
+import { useHelperFlag } from '../../../../shell/helperFlags';
 import { showToast } from '../prototype/toast';
 import { Badge, type BadgeColor } from '../../../../../components/Badge/Badge';
 import { Button } from '../../../../../components/Button/Button';
@@ -44,12 +47,6 @@ const schemas = [
   { name: 'proposals', tables: 22 },
   { name: 'inventory', tables: 31 },
   { name: 'reports', tables: 14 },
-];
-
-const connected = [
-  { name: 'Solartopps (Test)', detail: 'PostgreSQL · 3 schemas', path: '/app/query-builder/data-sources/solartopps' },
-  { name: 'SolarTopps DB', detail: 'PostgreSQL · 2 schemas' },
-  { name: 'HRMS Test DB', detail: 'MySQL · 1 schema' },
 ];
 
 type Connection = {
@@ -110,13 +107,18 @@ const idleTest: TestState = {
   checks: { host: { state: 'pending' }, signin: { state: 'pending' }, schemas: { state: 'pending' }, write: { state: 'pending' } },
 };
 
-/** What the simulated server answers for each check */
-function runCheck(key: CheckKey, c: Connection): CheckResult {
+/** What the simulated server answers for each check. `unreachable` is the Helper's "Connection fails" switch. */
+function runCheck(key: CheckKey, c: Connection, unreachable: boolean): CheckResult {
   switch (key) {
     case 'host':
-      return /^[A-Za-z0-9.-]+$/.test(c.host.trim()) ? { state: 'passed', detail: '42 ms' } : { state: 'failed', detail: 'Can’t reach host' };
+      if (unreachable) return { state: 'failed', detail: 'Timed out after 30 s' };
+      return /^[A-Za-z0-9.-]+$/.test(c.host.trim())
+        ? { state: 'passed', detail: '42 ms' }
+        : { state: 'failed', detail: 'Can’t reach host' };
     case 'signin':
-      return c.password.length >= 8 ? { state: 'passed', detail: c.username.trim() } : { state: 'failed', detail: 'Wrong username or password' };
+      return c.password.length >= 8
+        ? { state: 'passed', detail: c.username.trim() }
+        : { state: 'failed', detail: 'Wrong username or password' };
     case 'schemas':
       return { state: 'passed', detail: `${c.schemas.length} of ${c.schemas.length}` };
     case 'write':
@@ -146,6 +148,10 @@ const STEP_MS = 650;
 
 export default function ConnectADatabaseScreen() {
   const navigate = useNavigate();
+  const { fresh, to } = useRun();
+  const choose = useChooseSource();
+  const own = useOwnConnection();
+  const unreachable = useHelperFlag(CONNECTION_FAILS);
   const [conn, setConn] = useFlowState<Connection>('02.connection', blank);
   const [test, setTest] = useState<TestState>(idleTest);
   const [showErrors, setShowErrors] = useState(false);
@@ -199,7 +205,7 @@ export default function ConnectADatabaseScreen() {
         window.setTimeout(
           () => {
             if (failed) return;
-            const result = runCheck(key, snapshot);
+            const result = runCheck(key, snapshot, unreachable);
             checks[key] = result;
             failed = result.state === 'failed';
             const next = checkOrder[i + 1];
@@ -209,7 +215,8 @@ export default function ConnectADatabaseScreen() {
                 showToast('Connection test failed', { type: 'error', body: 'Check the details and try again.' });
               } else {
                 showToast(`Connected to ${snapshot.name.trim()}`, { body: 'Pick a table to model next.' });
-                timers.current.push(window.setTimeout(() => navigate('/app/query-builder/data-sources/solartopps'), 1200));
+                choose(null);
+                timers.current.push(window.setTimeout(() => navigate(to('03')), 1200));
               }
             } else {
               setTest({ status: 'running', checks: { ...checks, [next]: { state: 'running' } } });
@@ -232,12 +239,31 @@ export default function ConnectADatabaseScreen() {
   };
 
   const cancel = () => {
+    // New Query, with this connection already saved: leave it as it is and go back
+    if (fresh && own) {
+      stopTest();
+      navigate(to('00'));
+      return;
+    }
     stopTest();
     setTest(idleTest);
     setConn(blank);
     setShowErrors(false);
     setDraftError(false);
     showToast('New connection discarded', { type: 'info' });
+    // New Query: back to the choice of a new or an existing database
+    if (fresh) navigate(to('00'));
+  };
+
+  /** "Already connected": the walkthrough opens Solartopps (Test)'s page; New Query reads from the one picked */
+  const openConnected = (c: (typeof existingConnections)[number]) => {
+    if (fresh && c.sample) {
+      stopTest();
+      choose(c.id);
+      showToast(`Using ${c.name}`, { body: 'Pick a table to model next.' });
+      navigate(to('03'));
+    } else if (!fresh && c.path) navigate(c.path);
+    else showToast(`${c.name} isn’t part of this prototype`, { type: 'info' });
   };
 
   const fillIns = useMemo(
@@ -372,7 +398,9 @@ export default function ConnectADatabaseScreen() {
             </CardLarge>
 
             <CardLarge title={<Step n={3}>Credentials</Step>}>
-              <p className={`text-medium-regular ${styles.weak}`}>Stored encrypted and write-only. Nobody can read them back, including admins.</p>
+              <p className={`text-medium-regular ${styles.weak}`}>
+                Stored encrypted and write-only. Nobody can read them back, including admins.
+              </p>
               <div className={styles.row2}>
                 <TextInput
                   label="Username"
@@ -474,17 +502,17 @@ export default function ConnectADatabaseScreen() {
             </CardLarge>
 
             <CardLarge title="Already connected">
+              {/* New Query: choosing one here uses it instead of the new connection */}
+              {fresh && <p className={`text-small-regular ${styles.weak}`}>Choose one to use it instead.</p>}
               <ul className={styles.sources}>
-                {connected.map(c => (
-                  <li key={c.name}>
-                    <button
-                      type="button"
-                      className={styles.source}
-                      onClick={() => (c.path ? navigate(c.path) : showToast(`${c.name} isn’t part of this prototype`, { type: 'info' }))}
-                    >
+                {existingConnections.map(c => (
+                  <li key={c.id}>
+                    <button type="button" className={styles.source} onClick={() => openConnected(c)}>
                       <Icon name="data" size={20} />
-                      <TwoLineCell className={styles.sourceText} title={c.name} description={c.detail} />
-                      <Badge shape="pill" color="green">Healthy</Badge>
+                      <TwoLineCell className={styles.sourceText} title={c.name} description={connectionDetail(c)} />
+                      <Badge shape="pill" color="green">
+                        Healthy
+                      </Badge>
                     </button>
                   </li>
                 ))}

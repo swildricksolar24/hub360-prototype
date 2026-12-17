@@ -7,37 +7,53 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 type Store = {
   values: Record<string, unknown>;
   set: (key: string, value: unknown) => void;
+  /** Sets a key from its current stored value (for updates made from several screens, e.g. the run's ticked steps). */
+  patch: (key: string, update: (current: unknown) => unknown) => void;
   reset: () => void;
+  /** Goes up by one on every reset; QueryBuilderLayout keys the screens on it so their local state starts over too. */
+  generation: number;
   fillIns: FillIn[];
   setFillIns: (owner: string, items: FillIn[] | null) => void;
 };
 
 export type FillIn = { label: string; apply: () => void };
 
-const STORAGE_KEY = 'qb-prototype';
+/** The Figma walkthrough's data; the New Query run keeps its own, so the two never mix. */
+export const WALKTHROUGH_STORAGE = 'qb-prototype';
+export const NEW_QUERY_STORAGE = 'qb-new-query';
 const Ctx = createContext<Store | null>(null);
 
-function load(): Record<string, unknown> {
+function load(storageKey: string): Record<string, unknown> {
   try {
-    return JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '{}');
+    return JSON.parse(sessionStorage.getItem(storageKey) ?? '{}');
   } catch {
     return {};
   }
 }
 
-export function PrototypeProvider({ children }: { children: ReactNode }) {
-  const [values, setValues] = useState<Record<string, unknown>>(load);
+export function PrototypeProvider({ storageKey = WALKTHROUGH_STORAGE, children }: { storageKey?: string; children: ReactNode }) {
+  const [values, setValues] = useState<Record<string, unknown>>(() => load(storageKey));
+  const [generation, setGeneration] = useState(0);
   const [fillInsByOwner, setFillInsByOwner] = useState<Record<string, FillIn[]>>({});
 
   useEffect(() => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(values));
-  }, [values]);
+    sessionStorage.setItem(storageKey, JSON.stringify(values));
+  }, [storageKey, values]);
 
   const set = useCallback((key: string, value: unknown) => setValues((v) => ({ ...v, [key]: value })), []);
+  const patch = useCallback(
+    (key: string, update: (current: unknown) => unknown) =>
+      setValues((v) => {
+        const next = update(v[key]);
+        return next === v[key] ? v : { ...v, [key]: next };
+      }),
+    [],
+  );
   const reset = useCallback(() => {
-    sessionStorage.removeItem(STORAGE_KEY);
+    sessionStorage.removeItem(storageKey);
     setValues({});
-  }, []);
+    setGeneration((g) => g + 1);
+  }, [storageKey]);
   const setFillIns = useCallback((owner: string, items: FillIn[] | null) => {
     setFillInsByOwner((all) => {
       const next = { ...all };
@@ -48,13 +64,13 @@ export function PrototypeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const store = useMemo<Store>(
-    () => ({ values, set, reset, fillIns: Object.values(fillInsByOwner).flat(), setFillIns }),
-    [values, set, reset, fillInsByOwner, setFillIns],
+    () => ({ values, set, patch, reset, generation, fillIns: Object.values(fillInsByOwner).flat(), setFillIns }),
+    [values, set, patch, reset, generation, fillInsByOwner, setFillIns],
   );
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }
 
-function useStore() {
+export function useStore() {
   const s = useContext(Ctx);
   if (!s) throw new Error('PrototypeProvider missing');
   return s;
@@ -65,8 +81,14 @@ function useStore() {
  * Values must be JSON-serialisable.
  */
 export function useFlowState<T>(key: string, initial: T | (() => T)) {
-  const { values, set } = useStore();
+  const { values, set, generation } = useStore();
   const initialRef = useRef<T | undefined>(undefined);
+  // A reset drops every value: take `initial` afresh
+  const generationRef = useRef(generation);
+  if (generationRef.current !== generation) {
+    generationRef.current = generation;
+    initialRef.current = undefined;
+  }
   if (!(key in values) && initialRef.current === undefined) {
     initialRef.current = typeof initial === 'function' ? (initial as () => T)() : initial;
   }
@@ -84,13 +106,13 @@ export function useFlowState<T>(key: string, initial: T | (() => T)) {
   return [value, setValue] as const;
 }
 
-/** Clears every useFlowState value (PrototypeBar → Reset prototype). */
+/** Clears every useFlowState value of this run (Helper → Reset, the guide's Start over). */
 export function useResetPrototype() {
   return useStore().reset;
 }
 
 /**
- * Register the sample fill-ins this screen offers in the PrototypeBar helper menu (forms start blank; a
+ * Register the sample fill-ins this screen offers in the Helper and the New Query guide (forms start blank; a
  * fill-in fills them). Pass a stable array (useMemo) — it is re-registered when it changes.
  */
 export function useFillIns(owner: string, items: FillIn[]) {

@@ -67,7 +67,9 @@ src/
                                 account/AccountSettingsPage (all 8 Figma settings sections on one page, no Tier 3),
                                 query-builder/: the Query Builder flow from the Figma file "DB", in its own Query
                                 Builder section (screens 01–08 at /app/query-builder/…; QueryBuilderLayout +
-                                frame/QbFrame; its Helper group steps through the flow), spec QUERY_BUILDER.md
+                                frame/QbFrame; its Helper group steps through the flow). Its first Tier 2 page,
+                                New Query (/app/query-builder/new/…), runs the flow from an empty workspace with a
+                                floating guide card (guide/QueryGuide), its data kept apart; spec QUERY_BUILDER.md
     shell/                      AppShell (tabs, header, Tier 1/2 nav, footer), navigation.ts, AccountMenu,
                                 InboxModal + inbox.ts (header Notifications / Chat / Email lists, sample data),
                                 AllTabsModal (the tab bar's "All tabs" button: every open tab as cards; Figma Shell file, Modal page, "All Tabs Overview")
