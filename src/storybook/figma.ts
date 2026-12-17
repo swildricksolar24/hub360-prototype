@@ -3,6 +3,8 @@ const FILE_URLS = {
   base: 'https://www.figma.com/design/ieTXU4rFsUAmlEsF93zF5T/__Design-System---Base',
   /** "1. Inventory Management", for pieces drawn only on its pages (e.g. the Item Details jump links). */
   inventory: 'https://www.figma.com/design/7FlRxkXbbjUhWJ3t1MMrVr/1.-Inventory-Management',
+  /** "DB": the Hub 360 Query Builder flow (section 11:768), for the components the Query Builder adds. */
+  db: 'https://www.figma.com/design/mGnZs7jlgChj7VYOQs93Ph/DB',
 };
 export type FigmaFile = keyof typeof FILE_URLS;
 

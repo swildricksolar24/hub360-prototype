@@ -1,0 +1,183 @@
+/* 01 · Add the Orders menu (Figma DB 11:769): the App menu card and the item editor side by side, about 520 : 596. */
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 520fr) minmax(0, 596fr);
+  align-items: start;
+  gap: var(--space-20);
+}
+
+.weak {
+  margin: 0;
+  color: var(--color-gray-text-weak);
+}
+
+/* ---------- App menu ---------- */
+.menuMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.tree {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.empty {
+  padding: var(--space-12);
+  color: var(--color-gray-text-weak);
+}
+
+/* "+ Add item here": a dashed drop zone at the end of the tree (Figma 11:1062). Dashes can't be drawn with an inset
+   shadow, so this one stroke is a border, on the stroke tokens. */
+.addZone {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-4);
+  border: var(--stroke-width-1) dashed var(--color-gray-stroke-weak);
+  border-radius: var(--radius-8);
+  transition: background-color 150ms ease;
+}
+.addZone > * {
+  flex: 1;
+}
+.addZone[data-drop] {
+  border-color: var(--color-brand-teal-stroke-strong);
+  background: var(--color-brand-teal-fill-weaker);
+}
+
+/* ---------- Item editor ---------- */
+.editorTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.editorTile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px; /* Figma DB editor icon tile; no size token */
+  height: 44px;
+  border-radius: var(--radius-8);
+  background: var(--color-brand-teal-fill-weaker);
+  color: var(--color-brand-teal-text-strong);
+}
+.editorName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editorMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.section {
+  margin: var(--space-8) 0 0;
+  color: var(--color-gray-text-strong);
+}
+
+.divider {
+  width: 100%;
+  height: var(--stroke-width-1);
+  margin: var(--space-8) 0 0;
+  border: 0;
+  background: var(--color-gray-stroke-disabled);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-16);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+.fieldLabel {
+  color: var(--color-gray-text-strong);
+}
+
+.icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+.roleList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-24);
+  padding: var(--space-12);
+  border-radius: var(--radius-8);
+  background: var(--color-surfaces-overlay);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  margin-top: var(--space-8);
+  padding-top: var(--space-16);
+  box-shadow: inset 0 var(--stroke-width-1) 0 0 var(--color-gray-stroke-disabled);
+}
+/* The lock label takes the room the buttons leave and wraps there, so Cancel / Save item stay on the first line */
+.lock {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  color: var(--color-gray-text-weak);
+}
+.footerActions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-left: auto;
+}
+
+/* ---------- Phone view ---------- */
+@media (max-width: 899px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-16);
+  }
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lock {
+    flex-basis: 100%;
+  }
+  .footerActions {
+    flex: 1 1 100%;
+  }
+  .footerActions > * {
+    flex: 1;
+  }
+}

@@ -1,0 +1,107 @@
+/* Figma DB v2/Pipeline (10:1430), in Volt tokens */
+.pipeline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  margin: 0;
+  padding: var(--space-10) var(--space-16);
+  list-style: none;
+  border-radius: var(--radius-12);
+  background: var(--color-surfaces-base);
+  box-shadow: inset 0 0 0 var(--stroke-width-1) var(--color-gray-stroke-weaker);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+}
+.item:not(:first-child) {
+  flex: 1;
+}
+
+.line {
+  flex: 1;
+  height: var(--stroke-width-2);
+  border-radius: var(--radius-4);
+  background: var(--color-gray-stroke-weaker);
+}
+.item:is([data-state='done'], [data-state='current']) .line {
+  background: var(--color-brand-teal-fill-strong);
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+button.step {
+  cursor: pointer;
+  border-radius: var(--radius-4);
+}
+button.step:focus-visible {
+  outline: var(--stroke-width-2) solid var(--color-brand-teal-stroke-strong);
+  outline-offset: var(--space-2);
+}
+
+.marker {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-24);
+  height: var(--space-24);
+  border-radius: var(--radius-24);
+  font-family: var(--font-family-inter);
+  font-size: var(--font-size-tiny);
+  line-height: var(--line-height-tiny);
+  font-weight: 700;
+}
+.item[data-state='done'] .marker {
+  background: var(--color-brand-teal-fill-strong);
+  /* white on a brand fill: Volt's documented exception (no semantic token) */
+  color: var(--color-foundation-solid-white);
+}
+.item[data-state='current'] .marker {
+  background: var(--color-brand-teal-fill-weaker);
+  box-shadow: inset 0 0 0 var(--stroke-width-1) var(--color-brand-teal-stroke-strong);
+  color: var(--color-brand-teal-text-strong);
+}
+.item[data-state='todo'] .marker {
+  background: var(--color-gray-fill-weaker);
+  color: var(--color-gray-text-weak);
+}
+
+.label {
+  font-family: var(--font-family-inter);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-weight: 600;
+}
+.item[data-state='done'] .label {
+  color: var(--color-gray-text-strong);
+}
+.item[data-state='current'] .label {
+  color: var(--color-brand-teal-text-strong);
+  font-weight: 700;
+}
+.item[data-state='todo'] .label {
+  color: var(--color-gray-text-weak);
+  font-weight: 500;
+}
+button.step:hover .label {
+  color: var(--color-brand-teal-text-strong);
+}
+
+/* Phone view: only the current step keeps its label */
+@media (max-width: 899px) {
+  .item:not([data-state='current']) .label {
+    display: none;
+  }
+}

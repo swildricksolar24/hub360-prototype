@@ -1,0 +1,71 @@
+/* Figma DB "Model card" (15:1603), in Volt tokens */
+.card {
+  display: flex;
+  flex-direction: column;
+  width: 240px; /* Figma DB card width (220) widened for Volt's checkbox rows; no token */
+  overflow: hidden;
+  border-radius: var(--radius-12);
+  background: var(--color-surfaces-base);
+  box-shadow: var(--shadow-drop), inset 0 0 0 var(--stroke-width-1) var(--color-gray-stroke-weaker);
+  font-family: var(--font-family-inter);
+}
+.card[data-dragging] {
+  box-shadow: var(--shadow-drop), inset 0 0 0 var(--stroke-width-2) var(--color-brand-teal-stroke-strong);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-12);
+  background: var(--color-brand-teal-fill-weaker);
+  color: var(--color-brand-teal-text-strongest);
+  touch-action: none;
+  user-select: none;
+}
+.header[data-draggable] {
+  cursor: grab;
+}
+.card[data-dragging] .header {
+  cursor: grabbing;
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.count {
+  color: var(--color-brand-teal-text-strong);
+}
+.remove {
+  flex: none;
+}
+
+.fields {
+  margin: 0;
+  padding: var(--space-4) 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-2) var(--space-12);
+}
+.row[data-key] {
+  background: var(--color-brand-teal-fill-weaker);
+}
+.check {
+  flex: 1;
+  min-width: 0;
+}
+.keyIcon {
+  flex: none;
+  color: var(--color-brand-teal-text-strong);
+}
+.type {
+  flex: none;
+  color: var(--color-gray-text-weak);
+}

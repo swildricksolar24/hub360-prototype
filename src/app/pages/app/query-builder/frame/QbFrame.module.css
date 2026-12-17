@@ -1,0 +1,44 @@
+/*
+ * A Query Builder screen fills hub360's content area edge to edge, as the Figma DB frames do: it cancels the shell's
+ * content padding (24px, 16px from 1024px down; see shell/AppShell.module.css .content) and the screens pad themselves.
+ */
+.frame {
+  --qb-shell-pad: var(--space-24);
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100% + 2 * var(--qb-shell-pad));
+  margin: calc(-1 * var(--qb-shell-pad));
+  background: var(--color-surfaces-raised);
+}
+@media (max-width: 1024px) {
+  .frame {
+    --qb-shell-pad: var(--space-16);
+  }
+}
+
+/* Breadcrumb bar (the Figma DB v2/TopBar's breadcrumb and environment), over the page */
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-24);
+  background: var(--color-surfaces-base);
+  box-shadow: inset 0 calc(var(--stroke-width-1) * -1) 0 0 var(--color-gray-stroke-weaker);
+}
+.breadcrumb {
+  flex: 1;
+  min-width: 0;
+}
+.env {
+  flex: none;
+}
+
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.page > * {
+  flex: 1;
+}

@@ -1,0 +1,268 @@
+/* 02 · Connect a database (Figma DB 11:1191): the form on the left, a 340px column on the right. */
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px; /* Figma DB aside width; no token */
+  align-items: start;
+  gap: var(--space-20);
+}
+
+.form,
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  min-width: 0;
+}
+
+.weak {
+  margin: 0;
+  color: var(--color-gray-text-weak);
+}
+.strong {
+  color: var(--color-gray-text-strong);
+}
+.error {
+  margin: 0;
+  color: var(--color-semantic-text-error);
+}
+
+/* ---------- Numbered section title (inside CardLarge's heading) ---------- */
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+.stepN {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-24);
+  height: var(--space-24);
+  border-radius: var(--radius-8);
+  background: var(--color-brand-teal-fill-weaker);
+  color: var(--color-brand-teal-text-strong);
+}
+
+/* ---------- Choice tiles: database types and schemas ---------- */
+.types {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+.schemas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+
+/* A Surfaces/Overlay tile around a Volt RadioButton or Checkbox; teal when chosen, as Volt's selected states are */
+.tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-12);
+  border-radius: var(--radius-8);
+  background: var(--color-surfaces-overlay);
+  box-shadow: inset 0 0 0 var(--stroke-width-1) var(--color-gray-stroke-disabled);
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.types .tile {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.tile:not([data-disabled]):hover {
+  background: var(--color-gray-fill-hover);
+}
+.tile[data-checked] {
+  background: linear-gradient(var(--color-brand-teal-fill-weaker), var(--color-brand-teal-fill-weaker)) var(--color-surfaces-overlay);
+  box-shadow: inset 0 0 0 var(--stroke-width-2) var(--color-brand-teal-stroke-weak);
+}
+.tile[data-disabled] {
+  background: var(--color-gray-fill-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.tileIcon {
+  color: var(--color-gray-fill-strong);
+}
+.tile[data-checked] .tileIcon {
+  color: var(--color-brand-teal-text-strong);
+}
+.tile[data-disabled] .tileIcon {
+  color: var(--color-gray-text-disabled);
+}
+.tile > label {
+  min-width: 0;
+}
+
+.schemaLabel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-8);
+}
+
+/* ---------- Connection fields ---------- */
+.row3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-16);
+}
+.row2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-16);
+}
+
+/* ---------- Connection test ---------- */
+.cardTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+.checkList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.check {
+  --check-fg: var(--color-gray-fill-weak);
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  min-width: 0;
+}
+.check[data-state='pending'] .checkIcon {
+  /* An empty ring for a check that hasn't run */
+  border-radius: var(--radius-80);
+  box-shadow: inset 0 0 0 var(--stroke-width-2) var(--color-gray-stroke-weaker);
+}
+.check[data-state='running'] {
+  --check-fg: var(--color-brand-teal-text-strong);
+}
+.check[data-state='passed'] {
+  --check-fg: var(--color-semantic-text-success);
+}
+.check[data-state='warning'] {
+  --check-fg: var(--color-semantic-text-warning);
+}
+.check[data-state='failed'] {
+  --check-fg: var(--color-semantic-text-error);
+}
+.checkIcon {
+  display: inline-flex;
+  flex: none;
+  color: var(--check-fg);
+}
+.check[data-state='running'] .checkIcon {
+  animation: s02-spin 1s linear infinite;
+}
+.checkLabel {
+  flex: 1;
+  min-width: 0;
+}
+.checkDetail {
+  color: var(--color-gray-text-weak);
+  text-align: right;
+}
+.check[data-state='warning'] .checkDetail,
+.check[data-state='failed'] .checkDetail {
+  color: var(--check-fg);
+}
+
+@keyframes s02-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Already connected ---------- */
+.sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.source {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  padding: var(--space-8) var(--space-12);
+  border: 0;
+  border-radius: var(--radius-8);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.source:hover {
+  background: var(--color-brand-teal-fill-weaker);
+}
+.source:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--stroke-width-2) var(--color-gray-stroke-weaker);
+}
+.sourceText {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .source {
+    transition: none;
+  }
+  .check[data-state='running'] .checkIcon {
+    animation: none;
+  }
+}
+
+/* ---------- Narrower desktop ---------- */
+@media (max-width: 1279px) {
+  .types {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .schemas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Phone view ---------- */
+@media (max-width: 899px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-16);
+  }
+  .form,
+  .aside {
+    gap: var(--space-16);
+  }
+  .types,
+  .schemas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .row3,
+  .row2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

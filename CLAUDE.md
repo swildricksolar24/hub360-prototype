@@ -8,10 +8,10 @@ hub360-prototype is a React component library and Storybook for **Volt**, the HU
 
 It contains:
 - the design tokens as CSS variables and DTCG JSON
-- 67 coded React components covering every set on the Figma library pages (all except the "not used" pages, the Testing page and the Holder scaffolding)
+- 67 coded React components covering every set on the Figma library pages (all except the "not used" pages, the Testing page and the Holder scaffolding), plus six built in Volt's style for the Query Builder flow (Pipeline, ModelCard, FilterEditor, MenuTreeRow, StepList, StatusTimeline; stories under "Query Builder/")
 - a Storybook that documents them, with a link from each story to its Figma component
 - an inventory and an audit of the Figma system
-- a prototype app in `src/app/` (desktop only): the sign-in flow and the app shell from the Figma file "_Sign In / Shell" ([Figma](https://www.figma.com/design/Dicn7aHuXXE7dmCg57RwwB/_Sign-In---Shell), file key `Dicn7aHuXXE7dmCg57RwwB`)
+- a prototype app in `src/app/` (desktop only): the sign-in flow and the app shell from the Figma file "_Sign In / Shell" ([Figma](https://www.figma.com/design/Dicn7aHuXXE7dmCg57RwwB/_Sign-In---Shell), file key `Dicn7aHuXXE7dmCg57RwwB`), the Inventory pages, and the Query Builder flow from the Figma file "DB" ([Figma](https://www.figma.com/design/mGnZs7jlgChj7VYOQs93Ph/DB?node-id=11-768), file key `mGnZs7jlgChj7VYOQs93Ph`; see `src/app/pages/app/query-builder/QUERY_BUILDER.md`)
 
 The git remote is `origin` → https://github.com/swildricksolar24/hub360-prototype (public), branch `main`.
 
@@ -64,7 +64,10 @@ src/
                                 orders/: Orders list (stand-in, not in Figma) + Move / Adjustment records, spec ORDERS.md.
                                 warehouseStore.ts: shared in-memory data. table.module.css: every table's styles
                                 (Figma "Tables - Warehouse"); record/tableKit.tsx: shared toolbar, paging, PAGE_SIZES),
-                                account/AccountSettingsPage (all 8 Figma settings sections on one page, no Tier 3)
+                                account/AccountSettingsPage (all 8 Figma settings sections on one page, no Tier 3),
+                                query-builder/: the Query Builder flow from the Figma file "DB" (screens 01–08 under
+                                the Orders, Build and Data & Analytics sections; QueryBuilderLayout + frame/QbFrame;
+                                its Helper group steps through the flow), spec QUERY_BUILDER.md
     shell/                      AppShell (tabs, header, Tier 1/2 nav, footer), navigation.ts, AccountMenu,
                                 InboxModal + inbox.ts (header Notifications / Chat / Email lists, sample data),
                                 AllTabsModal (the tab bar's "All tabs" button: every open tab as cards; Figma Shell file, Modal page, "All Tabs Overview")

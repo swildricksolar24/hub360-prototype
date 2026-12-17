@@ -1,0 +1,16 @@
+.scrim {
+  z-index: 20;
+}
+
+/* Figma DB 06/08: a 560px panel on the right, full height */
+.panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%); /* Figma DB panel width; no token */
+  background: var(--color-surfaces-overlay);
+  box-shadow: var(--shadow-drop);
+  outline: none;
+}
