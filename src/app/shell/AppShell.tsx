@@ -42,10 +42,8 @@ const NEW_TAB = '/app/new-tab/';
 /** How long after a page opens its preview is taken (ms): long enough for it to finish loading and animating. */
 const PREVIEW_DELAY_MS = 1000;
 
-/** The Tier 1 rail's labels (a Side Menu button's text, after its icon box), which fade in when they appear. */
-const RAIL_LABELS = 'li > button > span + span';
-/** Tier 1's icon size in each state (bigger than Figma's 24 / 16px: the design system's next size up). */
-const RAIL_ICON = { default: 32, compact: 20 };
+/** Tier 1's icon size (bigger than Figma's 24px: the design system's next size up). */
+const RAIL_ICON_SIZE = 32;
 
 /**
  * A tab shows the page name with that page's icon; `title` is the full "Section · Page" name. `blank` marks a New Tab
@@ -73,8 +71,9 @@ export function AppShell() {
   const pageLabel = utility?.label ?? locationLabel(sectionId, pageId);
   const label = recordName ? `${pageLabel} · ${recordName}` : pageLabel;
 
-  // Figma's compact variants: Tier 2 collapsed from 1280px down (so tables get about 140px more room at laptop
-  // widths). Tier 1's compact mode depends on Tier 2, not the width (see tier1Compact below).
+  // Figma's compact variant: Tier 2 collapsed from 1280px down (so tables get about 140px more room at laptop widths).
+  // Tier 1 always keeps its default (labelled) state, so the rail looks the same in every section (a product decision:
+  // Figma's Shell also has a compact Tier 1 beside Tier 2, which made the rail change with the section).
   const tier2Collapsed = useMediaQuery('(max-width: 1280px)');
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
@@ -84,24 +83,6 @@ export function AppShell() {
   const tier2Slot = useRef<HTMLDivElement>(null);
   const hadTier2 = useRef(false);
   const hasTier2 = !!section?.pages;
-  // Tier 1 is compact while a selected section shows its Tier 2 menu beside it, and in its default (labelled) state
-  // when it's the only menu showing
-  const tier1Compact = hasTier2;
-  // Tier 1 animation (not in Figma), kept basic: when the rail switches, its width eases from the old to the new, and
-  // its labels fade in when they appear
-  const tier1Slot = useRef<HTMLDivElement>(null);
-  const railWidth = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    const slot = tier1Slot.current;
-    if (!slot) return;
-    const from = railWidth.current;
-    const to = slot.offsetWidth;
-    railWidth.current = to;
-    if (from === null || from === to || reduceMotion) return;
-    slot.animate([{ width: `${from}px` }, { width: `${to}px` }], { duration: 250, easing: 'ease-out' });
-    if (!tier1Compact)
-      slot.querySelectorAll<HTMLElement>(RAIL_LABELS).forEach(l => l.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: 'ease-out' }));
-  }, [tier1Compact, reduceMotion]);
   useLayoutEffect(() => {
     const slot = tier2Slot.current;
     const opening = hasTier2 && !hadTier2.current;
@@ -311,19 +292,16 @@ export function AppShell() {
         avatar={<AccountMenu />}
       />
       <div className={styles.body}>
-        <div ref={tier1Slot} className={styles.tier1Slot}>
-          <NavTier1
-            className={styles.tier1}
-            items={SECTIONS.map(({ id, label, icon }) => ({ id, label, icon }))}
-            value={section?.id}
-            onChange={id => {
-              const next = findSection(id);
-              if (next) navigate(sectionPath(next), NEW_TAB_STATE);
-            }}
-            compact={tier1Compact}
-            iconSize={tier1Compact ? RAIL_ICON.compact : RAIL_ICON.default}
-          />
-        </div>
+        <NavTier1
+          className={styles.tier1}
+          items={SECTIONS.map(({ id, label, icon }) => ({ id, label, icon }))}
+          value={section?.id}
+          onChange={id => {
+            const next = findSection(id);
+            if (next) navigate(sectionPath(next), NEW_TAB_STATE);
+          }}
+          iconSize={RAIL_ICON_SIZE}
+        />
         {section?.pages && (
           <div ref={tier2Slot} className={styles.tier2Slot}>
             <NavTier2
