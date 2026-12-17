@@ -1,0 +1,162 @@
+/* 03 · Pick a table to model (Figma 12:1043) */
+
+/* The tables card fills the width; the detail panel sits beside it */
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px; /* Figma DB width; no token */
+  align-items: start;
+  gap: var(--space-20);
+}
+
+/* ---------- Tables card ---------- */
+.tables {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-12);
+  background: var(--color-surfaces-overlay);
+}
+/* Figma: the table runs to the card's edges under a padded toolbar */
+.toolbar {
+  padding: var(--space-16) var(--space-24);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.schemas {
+  max-width: 100%;
+}
+.search {
+  flex: 0 1 240px; /* Figma DB width; no token */
+  min-width: 0;
+}
+
+/* The row open in the detail panel: a Brand Teal edge (Figma tints and teals the selected row) */
+.row {
+  cursor: pointer;
+}
+.row[data-current] {
+  box-shadow: inset var(--stroke-width-4) 0 0 var(--color-brand-teal-stroke-strong);
+}
+
+/* ---------- Detail panel ---------- */
+.detail {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  min-width: 0;
+  padding: var(--space-24);
+  border-radius: var(--radius-12);
+  background: var(--color-surfaces-overlay);
+}
+.detailHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.detailHead p,
+.detailHead h2 {
+  margin: 0;
+}
+.detailName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--color-gray-text-strong);
+  overflow-wrap: anywhere;
+}
+.strong {
+  margin: 0;
+  color: var(--color-gray-text-strong);
+}
+.weak {
+  margin: 0;
+  color: var(--color-gray-text-weak);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+  margin: 0;
+}
+.stat {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-12);
+  border-radius: var(--radius-8);
+  background: var(--color-surfaces-sunken);
+}
+.statValue {
+  overflow: hidden;
+  margin: 0;
+  color: var(--color-gray-text-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.columnsBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.columns {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.column {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8) 0;
+  box-shadow: inset 0 calc(-1 * var(--stroke-width-1)) 0 var(--color-gray-stroke-weakest);
+}
+.columnName {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.columnType {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.create {
+  margin-top: var(--space-4);
+}
+
+/* Phone view: the panel goes under the table, the toolbar stacks */
+@media (max-width: 899px) {
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .toolbar,
+  .detail {
+    padding: var(--space-16);
+  }
+  .detail {
+    position: static;
+  }
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .schemas {
+    overflow-x: auto;
+  }
+  .search {
+    flex-basis: auto;
+  }
+}

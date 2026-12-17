@@ -1,0 +1,162 @@
+/* 06 · Publish the report: the Publish report panel (Figma DB 16:1995), inside the 560px SidePanel */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  font-family: var(--font-family-inter);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-16);
+  padding: var(--space-24) var(--space-24) var(--space-16);
+  box-shadow: inset 0 calc(-1 * var(--stroke-width-1)) 0 var(--color-gray-stroke-disabled);
+}
+.heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.title {
+  margin: 0;
+  color: var(--color-gray-text-strong);
+}
+.muted {
+  margin: 0;
+  color: var(--color-gray-text-weak);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 var(--space-24);
+  overflow-y: auto;
+}
+
+/* Numbered sections, a 1px rule between them */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: var(--space-20) 0;
+}
+.section + .section {
+  box-shadow: inset 0 var(--stroke-width-1) 0 var(--color-gray-stroke-disabled);
+}
+.sectionHead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+}
+/* Figma's number tile: Brand Teal Fill/Weaker with Brand Teal Text/Strong */
+.step {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-24);
+  height: var(--space-24);
+  border-radius: var(--radius-4);
+  background: var(--color-brand-teal-fill-weaker);
+  color: var(--color-brand-teal-text-strong);
+}
+.sectionText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.sectionTitle {
+  margin: 0;
+  color: var(--color-gray-text-strong);
+}
+
+/* "No view yet? …" sits at the start of its line */
+.section > a {
+  align-self: flex-start;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-16);
+}
+
+.audience {
+  width: 100%;
+}
+.audience > button {
+  flex: 1 1 0;
+}
+.audienceLabel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  white-space: nowrap;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+/* Menu preview: the Tier 2 menu button as people will see it, what it opens, and a "Menu preview" tag */
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-12);
+  background: var(--color-surfaces-sunken);
+  box-shadow: inset 0 0 0 var(--stroke-width-1) var(--color-gray-stroke-disabled);
+}
+.previewItem {
+  pointer-events: none;
+}
+.previewTag {
+  margin-left: auto;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-16) var(--space-24);
+  background: var(--color-surfaces-sunken);
+  box-shadow: inset 0 var(--stroke-width-1) 0 var(--color-gray-stroke-disabled);
+}
+.footnote {
+  flex: 1;
+}
+
+/* Phone view: the panel is full width */
+@media (max-width: 899px) {
+  .header {
+    padding: var(--space-16);
+  }
+  .body {
+    padding: 0 var(--space-16);
+  }
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .footer {
+    padding: var(--space-12) var(--space-16);
+  }
+  .footnote {
+    flex-basis: 100%;
+  }
+}

@@ -1,0 +1,138 @@
+/*
+ * Figma DB "App menu" rows (11:920 and its states), in Volt's list style: 8 × 12px padding, 8px corners, a Gray
+ * Fill/Hover hover that fades in over 150ms, and Brand Teal Fill/Weaker for the selected row (as ListBox and
+ * ContextMenu do).
+ */
+.row {
+  --row-bg: transparent;
+  --row-ring: transparent;
+  --row-ring-w: 0px;
+  --drop-w: 0px;
+  --label: var(--color-gray-text-strong);
+  --sub: var(--color-gray-text-weak);
+  --glyph: var(--color-gray-fill-strong);
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-4) var(--space-8) var(--space-4) var(--space-4);
+  border-radius: var(--radius-8);
+  background: var(--row-bg);
+  box-shadow:
+    inset 0 var(--drop-w) 0 0 var(--color-brand-teal-stroke-strong),
+    inset 0 0 0 var(--row-ring-w) var(--row-ring);
+  font-family: var(--font-family-inter);
+  transition: background-color 150ms ease;
+}
+.row[data-depth] {
+  margin-left: var(--space-32);
+}
+/* Phone view: a shallower indent leaves the child labels more room */
+@media (max-width: 899px) {
+  .row[data-depth] {
+    margin-left: var(--space-16);
+  }
+}
+.row:hover {
+  --row-bg: var(--color-gray-fill-hover);
+}
+.row[data-selected] {
+  --row-bg: var(--color-brand-teal-fill-weaker);
+  --row-ring: var(--color-brand-teal-stroke-weak);
+  --row-ring-w: var(--stroke-width-1);
+}
+.row[data-muted] {
+  --label: var(--color-gray-text-weak);
+  --glyph: var(--color-gray-fill-weak);
+}
+/* Drop line: a 2px Brand Teal line on the row's top edge while a dragged row is over it */
+.row[data-drop] {
+  --drop-w: var(--stroke-width-2);
+}
+.row[draggable='true'] .handle {
+  cursor: grab;
+}
+
+.handle {
+  display: inline-flex;
+  flex: none;
+  color: var(--color-gray-fill-weak);
+}
+
+/* The row's click target: icon tile, label and path */
+.main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-8);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.main:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--stroke-width-2) var(--color-gray-stroke-weaker);
+}
+
+.tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px; /* Figma DB icon tile; no size token */
+  height: 32px;
+  border-radius: var(--radius-8);
+  background: var(--color-gray-fill-weaker);
+  color: var(--glyph);
+}
+.row[data-selected] .tile {
+  background: var(--color-surfaces-overlay);
+  color: var(--color-brand-teal-text-strong);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.label,
+.sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.label {
+  color: var(--label);
+}
+.sub {
+  color: var(--sub);
+}
+
+.badge {
+  flex: none;
+}
+
+.more {
+  position: relative;
+  flex: none;
+}
+.popup {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + var(--space-4));
+  right: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    transition: none;
+  }
+}

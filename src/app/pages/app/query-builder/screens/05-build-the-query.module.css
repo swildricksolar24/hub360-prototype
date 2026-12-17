@@ -1,0 +1,286 @@
+/* 05 · Build the query (Figma DB 15:1361): Data models | canvas + results | Query settings */
+
+.titleButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: text;
+  border-radius: var(--radius-4);
+}
+.titleButton:hover {
+  box-shadow: 0 var(--stroke-width-1) 0 0 var(--color-gray-stroke-weak);
+}
+.rename {
+  min-width: 280px; /* room for a report name; no token */
+}
+
+.menuAnchor {
+  position: relative;
+}
+.menu {
+  position: absolute;
+  top: calc(100% + var(--space-4));
+  right: 0;
+  z-index: 10;
+  min-width: 240px; /* Figma DB menu width; no token */
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 300px; /* Figma DB columns (220 / 260) widened for Volt controls; no token */
+  grid-template-areas: 'models center settings';
+  align-items: start;
+  gap: var(--space-16);
+}
+.models {
+  grid-area: models;
+}
+.center {
+  grid-area: center;
+}
+.settings {
+  grid-area: settings;
+}
+/* Volt's controls are larger than the Figma DB ones: below 1600px Query settings moves under Data models, so the canvas
+   keeps room for two cards side by side */
+@media (max-width: 1599px) {
+  .workspace {
+    grid-template-columns: 280px minmax(0, 1fr); /* no token */
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'models center'
+      'settings center';
+  }
+}
+
+/* ---------- Data models ---------- */
+.models,
+.settings {
+  gap: var(--space-12);
+  padding: var(--space-16);
+}
+.sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.sourceButton,
+.model {
+  justify-content: flex-start;
+}
+.sourceLabel {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+.model {
+  padding-left: var(--space-32);
+  cursor: grab;
+}
+.model > :first-child {
+  flex: 1;
+  text-align: start;
+}
+.empty {
+  margin: 0;
+  color: var(--color-gray-text-weak);
+}
+
+/* ---------- Canvas and results ---------- */
+.center {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-width: 0;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-12);
+  /* white boxes on the gray shell, as hub360 pages do */
+  background: var(--color-surfaces-overlay);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-12);
+  box-shadow: inset 0 calc(var(--stroke-width-1) * -1) 0 0 var(--color-gray-stroke-weaker);
+}
+.spacer {
+  flex: 1;
+}
+
+.canvas {
+  position: relative;
+  height: 400px; /* Figma DB canvas height (360) plus Volt's taller rows; no token */
+  overflow: auto;
+  background-color: var(--color-surfaces-sunken);
+  /* Figma's dotted canvas grid */
+  background-image: radial-gradient(var(--color-gray-stroke-weaker) var(--stroke-width-1), transparent var(--stroke-width-1));
+  background-size: var(--space-16) var(--space-16);
+}
+.canvas[data-drop] {
+  box-shadow: inset 0 0 0 var(--stroke-width-2) var(--color-brand-teal-stroke-strong);
+}
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.lines path {
+  fill: none;
+  stroke: var(--color-brand-teal-stroke-strong);
+  stroke-width: var(--stroke-width-2);
+}
+.cardSlot {
+  position: absolute;
+}
+.join {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.dropzone {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  width: 240px; /* ModelCard width; no token */
+  padding: var(--space-24) var(--space-16);
+  border: var(--stroke-width-2) dashed var(--color-gray-stroke-weak);
+  border-radius: var(--radius-12);
+  color: var(--color-gray-text-weak);
+  text-align: center;
+}
+.canvas[data-drop] .dropzone {
+  border-color: var(--color-brand-teal-stroke-strong);
+  color: var(--color-brand-teal-text-strong);
+}
+
+.sql {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+  height: 400px; /* same as the canvas */
+  padding: var(--space-16);
+  overflow: auto;
+  background: var(--color-surfaces-sunken);
+}
+.code {
+  margin: 0;
+  white-space: pre-wrap;
+  color: var(--color-gray-text-strong);
+}
+
+.resultsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: var(--space-4) var(--space-12) 0;
+}
+.tabs {
+  min-width: 0;
+}
+.tabLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.runMeta {
+  color: var(--color-gray-text-weak);
+}
+.runMeta[data-stale] {
+  color: var(--color-semantic-text-warning);
+}
+.results {
+  max-height: 320px; /* a few rows under the canvas, as in Figma; scrolls for the rest */
+  padding: var(--space-12);
+  overflow: auto;
+}
+.results[data-stale] {
+  opacity: 0.6;
+}
+
+/* ---------- Query settings ---------- */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding-bottom: var(--space-12);
+  box-shadow: inset 0 calc(var(--stroke-width-1) * -1) 0 0 var(--color-gray-stroke-weaker);
+}
+.section:last-child {
+  padding-bottom: 0;
+  box-shadow: none;
+}
+.sectionHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  color: var(--color-gray-text-strong);
+}
+.sectionMeta {
+  margin-left: auto;
+  color: var(--color-gray-text-weak);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.fieldTag {
+  pointer-events: none;
+}
+.filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.filterChip {
+  min-width: 0;
+}
+.addFilter {
+  align-self: flex-start;
+}
+
+/* ---------- Phone view ---------- */
+@media (max-width: 899px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      'models'
+      'center'
+      'settings';
+  }
+  .canvas,
+  .sql {
+    height: 360px; /* no token */
+  }
+  .toolbar .spacer {
+    flex-basis: 100%;
+    height: 0;
+  }
+}

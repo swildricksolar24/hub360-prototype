@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { RequireAuth } from './auth/RequireAuth';
@@ -17,8 +18,19 @@ import { NewTabPage, SectionPage } from './pages/app/SectionPage';
 import { ForgotPasswordPage, ResetPasswordPage, ResetSuccessPage, VerifyEmailPage } from './pages/auth/PasswordResetPages';
 import { SignInPage } from './pages/auth/SignInPage';
 import { SignUpPage } from './pages/auth/SignUpPage';
+import { QueryBuilderLayout } from './pages/app/query-builder/QueryBuilderLayout';
 import { AppShell } from './shell/AppShell';
 import { DEFAULT_SECTION } from './shell/navigation';
+
+// Query Builder screens: one chunk each (06 includes 05, 08 includes 07)
+const AddTheOrdersMenu = lazy(() => import('./pages/app/query-builder/screens/01-add-the-orders-menu'));
+const ConnectADatabase = lazy(() => import('./pages/app/query-builder/screens/02-connect-a-database'));
+const PickATable = lazy(() => import('./pages/app/query-builder/screens/03-pick-a-table'));
+const SetDataRules = lazy(() => import('./pages/app/query-builder/screens/04-set-data-rules'));
+const BuildTheQuery = lazy(() => import('./pages/app/query-builder/screens/05-build-the-query'));
+const PublishTheReport = lazy(() => import('./pages/app/query-builder/screens/06-publish-the-report'));
+const LiveOrdersTable = lazy(() => import('./pages/app/query-builder/screens/07-live-orders-table'));
+const OrderDetailDrawer = lazy(() => import('./pages/app/query-builder/screens/08-order-detail-drawer'));
 
 /** Signed-in users skip the sign-in screens. */
 function PublicOnly() {
@@ -63,6 +75,19 @@ export function App() {
             <Route path="inventory/orders" element={<OrdersPage />} />
             <Route path="inventory/orders/:orderId" element={<OrderRecordPage />} />
             <Route path="new-tab/:id" element={<NewTabPage />} />
+            {/* Query Builder flow (Figma DB 11:768): screens 01–08, sharing their prototype data and Helper group */}
+            <Route element={<QueryBuilderLayout />}>
+              <Route path="query-builder/navigation" element={<AddTheOrdersMenu />} />
+              <Route path="query-builder/data-sources" element={<Navigate to="new" replace />} />
+              <Route path="query-builder/data-sources/new" element={<ConnectADatabase />} />
+              <Route path="query-builder/data-sources/solartopps" element={<PickATable />} />
+              <Route path="query-builder/data-models" element={<Navigate to="order-list" replace />} />
+              <Route path="query-builder/data-models/order-list" element={<SetDataRules />} />
+              <Route path="query-builder/query" element={<BuildTheQuery />} />
+              <Route path="query-builder/query/publish" element={<PublishTheReport />} />
+              <Route path="query-builder/orders" element={<LiveOrdersTable />} />
+              <Route path="query-builder/orders/:orderId" element={<OrderDetailDrawer />} />
+            </Route>
             {/* New sections: add `<Route path="<section>/<page>" element={…} />` above this generic route. */}
             <Route path=":section/:page?" element={<SectionPage />} />
           </Route>
