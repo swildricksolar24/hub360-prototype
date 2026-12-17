@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../../../components/Button/Button';
 import { HelperToggle, PrototypeHelper } from '../../../shell/PrototypeHelper';
 import { flow, newQueryFlow, newQueryStepAt } from './flow';
-import { QueryGuide, STEP_SWITCHES } from './guide/QueryGuide';
+import { QueryGuide, switchesAt } from './guide/QueryGuide';
 import { CONNECTION_FAILS, PAGE_LOADING, RunProvider, useDoneSteps, type RunKind } from './prototype/run';
 import {
   NEW_QUERY_STORAGE,
@@ -158,7 +158,7 @@ function NewQueryHelper() {
   const reset = useResetPrototype();
   const done = useDoneSteps();
   const current = newQueryStepAt(pathname);
-  const switches = (current && STEP_SWITCHES[current.id]) ?? [];
+  const switches = switchesAt(pathname);
 
   return (
     <>
@@ -186,7 +186,7 @@ function NewQueryHelper() {
             reset();
             setHelperFlag(CONNECTION_FAILS, false);
             setHelperFlag(PAGE_LOADING, false);
-            showToast('New query cleared', { type: 'info', body: 'Start again from Connect a database.' });
+            showToast('New query cleared', { type: 'info', body: 'Start again from Choose a database.' });
             navigate(newQueryFlow[0].path);
           }}
         >

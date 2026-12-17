@@ -405,7 +405,7 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
   return (
     <QbFrame active="query-builder" breadcrumb={['Data & Analytics', 'Query Builder', query.title]} crumbPaths={[undefined, to('05')]} overlay={overlay}>
       <Page>
-        <Pipeline step={3} onStep={n => navigate(n === 1 ? to('02') : to('04'))} />
+        <Pipeline step={3} onStep={n => navigate(n === 1 ? to('00') : to('04'))} />
 
         <PageHeader
           title={

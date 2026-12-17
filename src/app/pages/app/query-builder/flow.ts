@@ -26,16 +26,24 @@ export type GuideStepId = 'connect' | 'table' | 'model' | 'query' | 'publish' | 
 export type GuideStep = { id: GuideStepId; code: string; title: string; path: string; hint: string };
 
 /**
- * The New Query run (Tier 2 "New Query"): Figma's eight screens in the order you'd build a report from nothing. The
- * menu item (Figma 01) comes after publishing, because from scratch there is no report for it to open until then.
+ * Step 1's second page: the Connect a database form (02), opened from "Choose a database" (00) for a new database.
+ * The guide shows step 1 there too, with this hint.
+ */
+export const NEW_CONNECTION_PATH = `${NEW_QUERY_PATH}/connect`;
+export const NEW_CONNECTION_HINT = 'Pick PostgreSQL, fill in the connection and credentials, tick the schemas, then choose Test & save.';
+
+/**
+ * The New Query run (Tier 2 "New Query"): Figma's eight screens in the order you'd build a report from nothing. It
+ * opens on "Choose a database" (00, not in Figma): connect a new database (02) or use one already connected. The menu
+ * item (Figma 01) comes after publishing, because from scratch there is no report for it to open until then.
  */
 export const newQueryFlow: GuideStep[] = [
   {
     id: 'connect',
-    code: '02',
-    title: 'Connect a database',
-    path: `${NEW_QUERY_PATH}/connect`,
-    hint: 'Pick PostgreSQL, fill in the connection and credentials, tick the schemas, then choose Test & save.',
+    code: '00',
+    title: 'Choose a database',
+    path: `${NEW_QUERY_PATH}/start`,
+    hint: 'Connect a new database, or use one Hub 360 is already connected to.',
   },
   {
     id: 'table',
@@ -89,12 +97,14 @@ export const newQueryFlow: GuideStep[] = [
 ];
 
 /** Tab and breadcrumb names for /app/query-builder/new/<id> */
-export const newQueryLabels: Record<string, string> = Object.fromEntries(
-  newQueryFlow.filter((s) => s.id !== 'record').map((s) => [s.path.split('/')[4], s.title]),
-);
+export const newQueryLabels: Record<string, string> = {
+  ...Object.fromEntries(newQueryFlow.filter((s) => s.id !== 'record').map((s) => [s.path.split('/')[4], s.title])),
+  connect: 'Connect a database',
+};
 
-/** Which New Query step a path shows (a record is any /new/report/<row>). */
+/** Which New Query step a path shows (a record is any /new/report/<row>; the new-connection form is step 1). */
 export function newQueryStepAt(pathname: string) {
   if (/^\/app\/query-builder\/new\/report\/.+/.test(pathname)) return newQueryFlow.find((s) => s.id === 'record');
+  if (pathname === NEW_CONNECTION_PATH) return newQueryFlow[0];
   return newQueryFlow.find((s) => s.path === pathname);
 }

@@ -7,7 +7,7 @@ import { IconButton } from '../../../../../components/IconButton/IconButton';
 import { Progress } from '../../../../../components/Progress/Progress';
 import { setHelperFlag } from '../../../../shell/helperFlags';
 import { HelperToggle } from '../../../../shell/PrototypeHelper';
-import { newQueryFlow, newQueryStepAt, type GuideStepId } from '../flow';
+import { NEW_CONNECTION_HINT, NEW_CONNECTION_PATH, newQueryFlow, newQueryStepAt, type GuideStepId } from '../flow';
 import { CONNECTION_FAILS, PAGE_LOADING, useDoneSteps } from '../prototype/run';
 import { useRegisteredFillIns, useResetPrototype } from '../prototype/store';
 import { showToast } from '../prototype/toast';
@@ -32,6 +32,13 @@ export const STEP_SWITCHES: Partial<Record<GuideStepId, { flag: string; label: s
   report: [{ flag: PAGE_LOADING, label: 'Page loading' }],
   record: [{ flag: PAGE_LOADING, label: 'Page loading' }],
 };
+
+/** The switches for a page: its step's, except Connection fails, which only the new-connection form uses */
+export function switchesAt(pathname: string) {
+  const step = newQueryStepAt(pathname);
+  if (!step || (step.id === 'connect' && pathname !== NEW_CONNECTION_PATH)) return [];
+  return STEP_SWITCHES[step.id] ?? [];
+}
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -73,11 +80,13 @@ export function QueryGuide() {
 
   const current = newQueryStepAt(pathname);
   const index = current ? newQueryFlow.indexOf(current) : -1;
-  const prev = index > 0 ? newQueryFlow[index - 1] : undefined;
+  const onConnectForm = pathname === NEW_CONNECTION_PATH;
+  // Back from the new-connection form is step 1's first page, Choose a database
+  const prev = onConnectForm ? newQueryFlow[0] : index > 0 ? newQueryFlow[index - 1] : undefined;
   const next = index >= 0 ? newQueryFlow[index + 1] : undefined;
   const currentDone = !!current && done.includes(current.id);
   const doneCount = newQueryFlow.filter(s => done.includes(s.id)).length;
-  const switches = (current && STEP_SWITCHES[current.id]) ?? [];
+  const switches = switchesAt(pathname);
 
   const setOpen = (value: boolean) => {
     setOpenState(value);
@@ -122,7 +131,7 @@ export function QueryGuide() {
     reset();
     setHelperFlag(CONNECTION_FAILS, false);
     setHelperFlag(PAGE_LOADING, false);
-    showToast('New query cleared', { type: 'info', body: 'Start again from Connect a database.' });
+    showToast('New query cleared', { type: 'info', body: 'Start again from Choose a database.' });
     navigate(newQueryFlow[0].path);
   };
 
@@ -172,7 +181,7 @@ export function QueryGuide() {
                 {`Step ${index + 1} of ${newQueryFlow.length} · ${current.title}`}
                 {currentDone && <Icon name="success" size={20} color="currentColor" className={styles.doneIcon} label="Done" />}
               </p>
-              <p className={`text-small-regular ${styles.hint}`}>{current.hint}</p>
+              <p className={`text-small-regular ${styles.hint}`}>{onConnectForm ? NEW_CONNECTION_HINT : current.hint}</p>
             </>
           ) : (
             <p className={`text-small-regular ${styles.hint}`}>Pick a step below to carry on.</p>

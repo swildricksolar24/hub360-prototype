@@ -23,7 +23,7 @@ Tier 2's first page, **New Query**, runs the same eight screens in build order f
 
 | Step | Screen | Route | Ticked when |
 | --- | --- | --- | --- |
-| 1 Connect a database | 02 | `/app/query-builder/new/connect` | Test & save passes |
+| 1 Choose a database | 00, then 02 for a new one | `/app/query-builder/new/start`, `/new/connect` | An existing database is used, or a new one's Test & save passes |
 | 2 Pick a table | 03 | `/app/query-builder/new/table` | Create model |
 | 3 Set data rules | 04 | `/app/query-builder/new/model` | Publish model |
 | 4 Build the query | 05 | `/app/query-builder/new/query` | Save report |
@@ -32,11 +32,11 @@ Tier 2's first page, **New Query**, runs the same eight screens in build order f
 | 7 Open the live report | 07 | `/app/query-builder/new/report` | The report opens |
 | 8 Open a record | 08 | `/app/query-builder/new/report/:rowId` | A row's View opens it |
 
-- `/app/query-builder/new` carries on at the first step not done (the live report once it's published).
-- **Empty starts:** 02 has no saved databases; 03 shows only the schemas the user ticked, with nothing checked; 05 opens a blank "Untitled query" whose Data models list holds only the user's connection, and only once step 3 is done ("Open…" is hidden); 06 has nothing to publish until a query is saved; 01's menu has no Orders item and its Opens list offers the published report. A page reached before its step shows a "Not yet" card linking back (`frame/NotYet.tsx`).
+- `/app/query-builder/new` carries on at the first step not done (the live report once it's published), so a new query opens on **Choose a database** (`screens/00-choose-a-database.tsx`, not a Figma frame; built from 02's parts). It offers two ways in: **Connect a new database** opens 02's form (Cancel there comes back), and **Use an existing database** lists the connections Hub 360 already has (`data/connections.ts`, Figma 02's "Already connected"; HRMS Test DB is off, as the prototype has no tables for it) plus the user's own once it has passed its test. Using one goes straight to Pick a table. In New Query, 02's "Already connected" list uses the one clicked the same way.
+- **Empty starts:** 02's form starts blank; 03 shows only the chosen database's schemas (the ones ticked on 02 for a new one), with nothing checked; 05 opens a blank "Untitled query" whose Data models list holds only the user's connection, and only once step 3 is done ("Open…" is hidden); 06 has nothing to publish until a query is saved; 01's menu has no Orders item and its Opens list offers the published report. A page reached before its step shows a "Not yet" card linking back (`frame/NotYet.tsx`).
 - **The report** (07, `screens/07-published-report.tsx`) is the user's: titled with the report name, at `/reports/<slug>`, showing the columns, filters and sort chosen in 05, with search, sort, paging and Export CSV. Its record drawer (08) lists every chosen field, with previous / next.
 - **The guide card** (`guide/QueryGuide.tsx`), modelled on HouseCue's DemoTools: "Step N of 8 · title" with a one-line hint, Back / Next step (Next is highlighted once the step is done; skipping is allowed), a progress bar and the eight steps as a clickable checklist, "Fill in this page" (the page's Helper fill-ins), "Try a state" switches, and Start over (clears the run, turns the switches off, back to step 1). Drag it by its header; × closes it to a small tab on the left edge. Open / closed and position are kept for the browser session (`qb-guide-open`, `qb-guide-pos`). Like HouseCue's, it sits over the left nav; close or drag it to reach Tier 1 / Tier 2.
-- **Switches:** Connection fails (`query-builder.connectionFails`: 02's host check times out) and Page loading (`query-builder.loading`: 03, 05's results, 07 and the report show their loading skeletons). They're Helper flags, so the walkthrough's Helper shows them too.
+- **Switches:** Connection fails (`query-builder.connectionFails`: 02's host check times out; the guide offers it on 02's form only) and Page loading (`query-builder.loading`: 03, 05's results, 07 and the report show their loading skeletons). They're Helper flags, so the walkthrough's Helper shows them too.
 - The life preserver Helper still works here: it lists the New Query steps, fill-ins, switches and Start Over.
 
 ## Files
@@ -46,7 +46,8 @@ Tier 2's first page, **New Query**, runs the same eight screens in build order f
 - `frame/Page.tsx`: `<Page>` (page padding and gaps) and `<PageHeader title status subtitle actions>`. `frame/SidePanel.tsx`: the 560px right panel over Volt's Overlay, used by 06 and 08.
 - `screens/<code>-<slug>.tsx` + `.module.css`: one per frame, lazy-loaded. 06 renders 05 (`BuildTheQueryScreen`) with its panel as `overlay`; 08 renders 07 with the drawer.
 - `flow.ts`: the eight screens in order, with their paths and Figma nodes; `newQueryFlow`, the New Query steps (id, screen, path, title, hint).
-- `prototype/run.tsx`: which run a screen is in. `useRun()` gives `fresh` (New Query) and `to(code)`, a screen's path in this run; `useDoneSteps()` / `useMarkDone()` keep the guide's ticks (store key `run.done`); `useSource()` is the connection the screens read (the Figma one, or the user's from 02); `reportPathFor(name)`.
+- `prototype/run.tsx`: which run a screen is in. `useRun()` gives `fresh` (New Query) and `to(code)`, a screen's path in this run; `useDoneSteps()` / `useMarkDone()` keep the guide's ticks (store key `run.done`); `useSource()` is the connection the screens read (the Figma one in the walkthrough; in New Query the existing one chosen, or the user's from 02); `useChooseSource()` sets it and ticks step 1 (store keys `run.existing`, `run.ownConnected`); `reportPathFor(name)`.
+- `data/connections.ts`: the databases already connected (02's "Already connected" list and New Query's existing choice).
 - `guide/QueryGuide.tsx` + `.module.css`: the New Query guide card. `frame/NotYet.tsx`: the "do the earlier step first" card.
 - `screens/07-published-report.tsx`: the New Query run's report (07) and record drawer (08).
 - `prototype/store.tsx`: `useFlowState(key, initial)`, state shared by the screens and kept in sessionStorage (`qb-prototype` for the walkthrough, `qb-new-query` for New Query; keys start with the screen code, e.g. `05.query`; `patch()` updates a key, `reset()` clears the run), and `useFillIns(owner, items)` for the Helper's fill-ins. `prototype/toast.tsx`: `showToast(title, { type, body })` with Volt's Toast.

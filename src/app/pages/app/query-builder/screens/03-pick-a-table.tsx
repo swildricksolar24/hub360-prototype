@@ -65,7 +65,7 @@ export default function PickATable() {
   const markDone = useMarkDone();
   const source = useSource();
   const loading = useHelperFlag(PAGE_LOADING);
-  // New Query lists only the schemas the user let Hub 360 see on Connect a database (all three if none of them match)
+  // New Query lists only the schemas the chosen database lets Hub 360 see (all three if none of them match)
   const picked = schemas.filter(s => !source.schemas || source.schemas.includes(s));
   const shownSchemas = picked.length ? picked : schemas;
   const [savedSchema, setSchema] = useFlowState<SchemaName>('03.schema', 'orders_mgmt');
@@ -125,16 +125,16 @@ export default function PickATable() {
     <QbFrame
       active="data-sources"
       breadcrumb={['Data & Analytics', 'Data Sources', source.connected ? source.name : 'Tables']}
-      crumbPaths={[undefined, to('02'), undefined]}
+      crumbPaths={[undefined, to('00'), undefined]}
     >
       <Page>
-        <Pipeline step={2} onStep={n => n === 1 && navigate(to('02'))} />
+        <Pipeline step={2} onStep={n => n === 1 && navigate(to('00'))} />
 
         {!source.connected ? (
           <>
             <PageHeader title="Pick a table" subtitle="Tables come from a connected database." />
-            <NotYet title="No database connected yet" action="Connect a database" onAction={() => navigate(to('02'))}>
-              Connect a database and pass its connection test first. Its tables show up here, ready to model.
+            <NotYet title="No database chosen yet" action="Choose a database" onAction={() => navigate(to('00'))}>
+              Connect a new database, or pick one that’s already connected, first. Its tables show up here, ready to model.
             </NotYet>
           </>
         ) : (
@@ -152,7 +152,7 @@ export default function PickATable() {
                   <Button size="medium" variant="outline" onClick={refresh} disabled={refreshing}>
                     {refreshing ? 'Refreshing…' : 'Refresh schema'}
                   </Button>
-                  <Button size="medium" variant="text" onClick={() => navigate(to('02'))}>
+                  <Button size="medium" variant="text" onClick={() => navigate(to('00'))}>
                     Connection settings
                   </Button>
                 </>

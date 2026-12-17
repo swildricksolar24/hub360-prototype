@@ -179,7 +179,7 @@ export default function SetDataRules() {
   return (
     <QbFrame active="data-models" breadcrumb={['Data & Analytics', 'Data Models', 'Order list']}>
       <Page>
-        <Pipeline step={2} onStep={n => n === 1 && navigate(to('02'))} />
+        <Pipeline step={2} onStep={n => n === 1 && navigate(to('00'))} />
 
         {!tablePicked ? (
           <>

@@ -24,6 +24,7 @@ import { DEFAULT_SECTION } from './shell/navigation';
 
 // Query Builder screens: one chunk each (06 includes 05, 08 includes 07)
 const AddTheOrdersMenu = lazy(() => import('./pages/app/query-builder/screens/01-add-the-orders-menu'));
+const ChooseADatabase = lazy(() => import('./pages/app/query-builder/screens/00-choose-a-database'));
 const ConnectADatabase = lazy(() => import('./pages/app/query-builder/screens/02-connect-a-database'));
 const PickATable = lazy(() => import('./pages/app/query-builder/screens/03-pick-a-table'));
 const SetDataRules = lazy(() => import('./pages/app/query-builder/screens/04-set-data-rules'));
@@ -96,6 +97,7 @@ export function App() {
             {/* New Query (Tier 2): the same screens from an empty workspace, in build order, with the Query Builder guide */}
             <Route element={<QueryBuilderLayout key="new-query" run="new-query" />}>
               <Route path="query-builder/new" element={<NewQueryStart />} />
+              <Route path="query-builder/new/start" element={<ChooseADatabase />} />
               <Route path="query-builder/new/connect" element={<ConnectADatabase />} />
               <Route path="query-builder/new/table" element={<PickATable />} />
               <Route path="query-builder/new/model" element={<SetDataRules />} />

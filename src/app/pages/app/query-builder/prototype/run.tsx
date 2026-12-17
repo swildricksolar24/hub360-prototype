@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, type ReactNode } from 'react';
-import { flowPath, newQueryFlow, NEW_QUERY_PATH, type GuideStepId } from '../flow';
+import { flowPath, newQueryFlow, NEW_CONNECTION_PATH, NEW_QUERY_PATH, type GuideStepId } from '../flow';
+import { connectionDetail, existingConnections } from '../data/connections';
 import { useFlowState, useStore } from './store';
 
 /*
@@ -17,8 +18,8 @@ export function RunProvider({ run, children }: { run: RunKind; children: ReactNo
   return <RunCtx.Provider value={run}>{children}</RunCtx.Provider>;
 }
 
-/** Each screen's code → its step in the New Query run */
-const stepByCode = Object.fromEntries(newQueryFlow.map(s => [s.code, s]));
+/** Each screen's code → its path in the New Query run (02, the new-connection form, is part of step 1) */
+const pathByCode: Record<string, string> = { ...Object.fromEntries(newQueryFlow.map(s => [s.code, s.path])), '02': NEW_CONNECTION_PATH };
 
 /**
  * The current run, and where its screens live: `to('03')` is the walkthrough's Pick a table or the New Query's
@@ -30,7 +31,9 @@ export function useRun() {
   const to = useCallback(
     (code: string, id?: string) => {
       if (code === '08') return fresh ? `${NEW_QUERY_PATH}/report/${id ?? '1'}` : `/app/query-builder/orders/${id ?? '2241'}`;
-      return fresh ? stepByCode[code].path : flowPath(code);
+      if (fresh) return pathByCode[code];
+      // The walkthrough has no "Choose a database"; it starts on 02
+      return flowPath(code === '00' ? '02' : code);
     },
     [fresh],
   );
@@ -78,15 +81,63 @@ export const PAGE_LOADING = 'query-builder.loading';
 
 type SavedConnection = { name?: string; type?: string | null; schemas?: string[] };
 
+/** New Query: the existing connection picked on "Choose a database" (its id), or null for the user's own from 02 */
+const EXISTING_KEY = 'run.existing';
+/** New Query: true once the user's own connection (02) has passed its test */
+const OWN_KEY = 'run.ownConnected';
+
 /**
- * The database the screens read from: Figma's Solartopps (Test) in the walkthrough; in New Query, the connection the
- * user set up on Connect a database (02), once its test has passed.
+ * Sets the database a New Query report reads from and ticks step 1: an existing connection's id, or null for the one
+ * the user just connected on 02.
+ */
+export function useChooseSource() {
+  const { patch } = useStore();
+  const markDone = useMarkDone();
+  return useCallback(
+    (existingId: string | null) => {
+      patch(EXISTING_KEY, () => existingId);
+      if (existingId === null) patch(OWN_KEY, () => true);
+      markDone('connect');
+    },
+    [patch, markDone],
+  );
+}
+
+/** The existing connection New Query reads from (its id), or null */
+export function useExistingChoice() {
+  const [existingId] = useFlowState<string | null>(EXISTING_KEY, null);
+  return existingId;
+}
+
+/** The user's own connection from 02, once its test has passed and it hasn't been swapped for an existing one */
+export function useOwnConnection() {
+  const [conn] = useFlowState<SavedConnection>('02.connection', {});
+  const [existing] = useFlowState<string | null>(EXISTING_KEY, null);
+  const [connected] = useFlowState(OWN_KEY, false);
+  if (!connected || !conn.name?.trim()) return null;
+  const engine = conn.type === 'mysql' ? 'MySQL' : 'PostgreSQL';
+  const schemas = conn.schemas ?? [];
+  return {
+    name: conn.name.trim(),
+    detail: connectionDetail({ engine, schemas }),
+    /** The connection the report reads from */
+    inUse: !existing,
+  };
+}
+
+/**
+ * The database the screens read from: Figma's Solartopps (Test) in the walkthrough; in New Query, the existing
+ * connection picked on "Choose a database", or the one the user set up on Connect a database (02) once its test has
+ * passed.
  */
 export function useSource() {
   const { fresh } = useRun();
   const [conn] = useFlowState<SavedConnection>('02.connection', {});
+  const [existingId] = useFlowState<string | null>(EXISTING_KEY, null);
   const done = useDoneSteps();
   if (!fresh) return { name: 'Solartopps (Test)', engine: 'PostgreSQL', schemas: null, connected: true };
+  const existing = existingConnections.find(c => c.id === existingId);
+  if (existing) return { name: existing.name, engine: existing.engine, schemas: existing.schemas, connected: done.includes('connect') };
   return {
     name: conn.name?.trim() || 'New connection',
     engine: conn.type === 'mysql' ? 'MySQL' : 'PostgreSQL',
