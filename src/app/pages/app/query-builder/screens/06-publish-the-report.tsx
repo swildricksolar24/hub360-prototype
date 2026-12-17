@@ -134,7 +134,7 @@ export default function PublishTheReport() {
 
   const reportName = form.name.trim() || 'Orders Report';
   const detailViews = DETAIL_VIEWS.includes(form.detailView) ? DETAIL_VIEWS : [...DETAIL_VIEWS, form.detailView];
-  const cancel = useCallback(() => navigate('/app/data/query-builder'), [navigate]);
+  const cancel = useCallback(() => navigate('/app/query-builder/query'), [navigate]);
   const publish = () => {
     if (!form.name.trim()) {
       setNameError('Name the report before you publish it.');
@@ -145,7 +145,7 @@ export default function PublishTheReport() {
     showToast(`${form.name.trim()} published`, {
       body: form.pinToMenu ? 'It’s live and pinned to the menu as Orders.' : 'It’s live. Pin it to the menu any time.',
     });
-    navigate('/app/orders');
+    navigate('/app/query-builder/orders');
   };
 
   return (

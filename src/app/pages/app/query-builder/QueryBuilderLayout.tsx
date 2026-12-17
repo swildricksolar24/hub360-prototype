@@ -25,7 +25,7 @@ export function QueryBuilderLayout() {
 
 /** Which flow step a path shows (08 is any order record). */
 function stepAt(pathname: string) {
-  return flow.find(s => s.path === pathname || (s.code === '08' && /^\/app\/orders\/.+/.test(pathname)));
+  return flow.find(s => s.path === pathname || (s.code === '08' && /^\/app\/query-builder\/orders\/.+/.test(pathname)));
 }
 
 /**

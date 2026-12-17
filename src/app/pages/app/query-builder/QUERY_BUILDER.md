@@ -4,18 +4,18 @@ The Hub 360 **Query Builder flow (v2 redesign)** from the Figma file "DB" ([Figm
 
 ## Screens and routes
 
-| Code | Screen | Figma | Route |
-| --- | --- | --- | --- |
-| 01 | Add the Orders menu | `11:769` | `/app/build/navigation` |
-| 02 | Connect a database | `11:1191` | `/app/data/data-sources/new` |
-| 03 | Pick a table to model | `12:1043` | `/app/data/data-sources/solartopps` |
-| 04 | Set data rules & validate | `12:1539` | `/app/data/data-models/order-list` |
-| 05 | Build the query | `15:1361` | `/app/data/query-builder` |
-| 06 | Publish the report (05 + panel `16:1995`) | `16:1518` | `/app/data/query-builder/publish` |
-| 07 | Live Orders table | `19:1681` | `/app/orders` |
-| 08 | Order detail drawer (07 + drawer `19:2410`) | `19:2146` | `/app/orders/:orderId` |
+| Code | Screen | Figma | Route | Tier 2 page |
+| --- | --- | --- | --- | --- |
+| 01 | Add the Orders menu | `11:769` | `/app/query-builder/navigation` | Navigation |
+| 02 | Connect a database | `11:1191` | `/app/query-builder/data-sources/new` | Data Sources |
+| 03 | Pick a table to model | `12:1043` | `/app/query-builder/data-sources/solartopps` | Data Sources |
+| 04 | Set data rules & validate | `12:1539` | `/app/query-builder/data-models/order-list` | Data Models |
+| 05 | Build the query | `15:1361` | `/app/query-builder/query` | Query Builder |
+| 06 | Publish the report (05 + panel `16:1995`) | `16:1518` | `/app/query-builder/query/publish` | Query Builder |
+| 07 | Live Orders table | `19:1681` | `/app/query-builder/orders` | Orders |
+| 08 | Order detail drawer (07 + drawer `19:2410`) | `19:2146` | `/app/query-builder/orders/:orderId` | Orders |
 
-The DB sidebar's groups are sections in `shell/navigation.ts`: **Orders** (Workspace › Orders: 07 and 08), **Build** (Navigation: 01) and **Data & Analytics** (Data Sources: 02–03, Data Models: 04, Query Builder: 05–06). `/app/data/data-sources` and `/app/data/data-models` open 02 and 04. Figma's other sidebar items (Workspace › Dashboard, Build › Views and Forms, Data & Analytics › Reports) aren't built. The Orders section is the report this flow publishes; it is not Inventory's Orders page (`/app/inventory/orders`).
+The flow is kept in **its own section**: one Tier 1 item, **Query Builder** (`shell/navigation.ts`), whose Tier 2 pages are the flow's steps in order, and every route starts with `/app/query-builder/`. The Tier 1 button lands on Navigation (01). `/app/query-builder/data-sources` and `/app/query-builder/data-models` open 02 and 04. The DB sidebar's own groups (Workspace › Orders, Build › Navigation, Data & Analytics › …) only show in the screens' Figma breadcrumbs. Its other items (Workspace › Dashboard, Build › Views and Forms, Data & Analytics › Reports) aren't built. The Orders page is the report this flow publishes, not Inventory's Orders (`/app/inventory/orders`). Keep new Query Builder pages inside this section.
 
 ## Files
 

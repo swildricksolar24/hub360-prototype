@@ -77,16 +77,16 @@ export function App() {
             <Route path="new-tab/:id" element={<NewTabPage />} />
             {/* Query Builder flow (Figma DB 11:768): screens 01–08, sharing their prototype data and Helper group */}
             <Route element={<QueryBuilderLayout />}>
-              <Route path="build/navigation" element={<AddTheOrdersMenu />} />
-              <Route path="data/data-sources" element={<Navigate to="new" replace />} />
-              <Route path="data/data-sources/new" element={<ConnectADatabase />} />
-              <Route path="data/data-sources/solartopps" element={<PickATable />} />
-              <Route path="data/data-models" element={<Navigate to="order-list" replace />} />
-              <Route path="data/data-models/order-list" element={<SetDataRules />} />
-              <Route path="data/query-builder" element={<BuildTheQuery />} />
-              <Route path="data/query-builder/publish" element={<PublishTheReport />} />
-              <Route path="orders" element={<LiveOrdersTable />} />
-              <Route path="orders/:orderId" element={<OrderDetailDrawer />} />
+              <Route path="query-builder/navigation" element={<AddTheOrdersMenu />} />
+              <Route path="query-builder/data-sources" element={<Navigate to="new" replace />} />
+              <Route path="query-builder/data-sources/new" element={<ConnectADatabase />} />
+              <Route path="query-builder/data-sources/solartopps" element={<PickATable />} />
+              <Route path="query-builder/data-models" element={<Navigate to="order-list" replace />} />
+              <Route path="query-builder/data-models/order-list" element={<SetDataRules />} />
+              <Route path="query-builder/query" element={<BuildTheQuery />} />
+              <Route path="query-builder/query/publish" element={<PublishTheReport />} />
+              <Route path="query-builder/orders" element={<LiveOrdersTable />} />
+              <Route path="query-builder/orders/:orderId" element={<OrderDetailDrawer />} />
             </Route>
             {/* New sections: add `<Route path="<section>/<page>" element={…} />` above this generic route. */}
             <Route path=":section/:page?" element={<SectionPage />} />

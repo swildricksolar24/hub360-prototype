@@ -180,7 +180,7 @@ export function LiveOrdersScreen({ overlay }: LiveOrdersScreenProps) {
   const rows = list.slice((page - 1) * view.pageSize, page * view.pageSize);
   const first = list.length ? (page - 1) * view.pageSize + 1 : 0;
   const last = Math.min(page * view.pageSize, list.length);
-  const open = (id: string) => navigate(`/app/orders/${id}`);
+  const open = (id: string) => navigate(`/app/query-builder/orders/${id}`);
 
   const columns = [...COLUMNS.filter(c => c.key === 'id' || view.columns.includes(c.key)), VIEW_COLUMN];
 
@@ -218,7 +218,7 @@ export function LiveOrdersScreen({ overlay }: LiveOrdersScreenProps) {
               <Button variant="outline" size="medium" icon="export-download" onClick={exportCsv}>
                 Export CSV
               </Button>
-              <Button variant="brand" size="medium" onClick={() => navigate('/app/data/query-builder')}>
+              <Button variant="brand" size="medium" onClick={() => navigate('/app/query-builder/query')}>
                 Edit query
               </Button>
             </>
@@ -314,7 +314,7 @@ export function LiveOrdersScreen({ overlay }: LiveOrdersScreenProps) {
               id: (
                 <Hyperlink
                   size="small"
-                  href={`${import.meta.env.BASE_URL}app/orders/${o.id}`}
+                  href={`${import.meta.env.BASE_URL}app/query-builder/orders/${o.id}`}
                   onClick={e => {
                     e.preventDefault();
                     e.stopPropagation();

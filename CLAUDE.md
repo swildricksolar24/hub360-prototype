@@ -65,9 +65,9 @@ src/
                                 warehouseStore.ts: shared in-memory data. table.module.css: every table's styles
                                 (Figma "Tables - Warehouse"); record/tableKit.tsx: shared toolbar, paging, PAGE_SIZES),
                                 account/AccountSettingsPage (all 8 Figma settings sections on one page, no Tier 3),
-                                query-builder/: the Query Builder flow from the Figma file "DB" (screens 01–08 under
-                                the Orders, Build and Data & Analytics sections; QueryBuilderLayout + frame/QbFrame;
-                                its Helper group steps through the flow), spec QUERY_BUILDER.md
+                                query-builder/: the Query Builder flow from the Figma file "DB", in its own Query
+                                Builder section (screens 01–08 at /app/query-builder/…; QueryBuilderLayout +
+                                frame/QbFrame; its Helper group steps through the flow), spec QUERY_BUILDER.md
     shell/                      AppShell (tabs, header, Tier 1/2 nav, footer), navigation.ts, AccountMenu,
                                 InboxModal + inbox.ts (header Notifications / Chat / Email lists, sample data),
                                 AllTabsModal (the tab bar's "All tabs" button: every open tab as cards; Figma Shell file, Modal page, "All Tabs Overview")

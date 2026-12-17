@@ -263,7 +263,7 @@ export default function OrderDetailDrawer() {
   // Stable across ↑ / ↓ (navigate changes with the URL), so SidePanel doesn't move focus back to the panel
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
-  const close = useCallback(() => navigateRef.current('/app/orders'), []);
+  const close = useCallback(() => navigateRef.current('/app/query-builder/orders'), []);
   if (!order) return <Navigate to="/orders" replace />;
 
   // ↑ / ↓ step through 07's filtered, sorted list, and its page follows so the row stays in view
@@ -272,7 +272,7 @@ export default function OrderDetailDrawer() {
     const next = list[i];
     if (!next) return;
     update({ page: Math.floor(i / view.pageSize) + 1 });
-    navigate(`/app/orders/${next.id}`, { replace: true });
+    navigate(`/app/query-builder/orders/${next.id}`, { replace: true });
   };
 
   return (

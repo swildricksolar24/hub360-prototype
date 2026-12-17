@@ -368,9 +368,9 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
   };
 
   return (
-    <QbFrame active="query-builder" breadcrumb={['Data & Analytics', 'Query Builder', query.title]} crumbPaths={[undefined, '/app/data/query-builder']} overlay={overlay}>
+    <QbFrame active="query-builder" breadcrumb={['Data & Analytics', 'Query Builder', query.title]} crumbPaths={[undefined, '/app/query-builder/query']} overlay={overlay}>
       <Page>
-        <Pipeline step={3} onStep={n => navigate(n === 1 ? '/app/data/data-sources/new' : '/app/data/data-models/order-list')} />
+        <Pipeline step={3} onStep={n => navigate(n === 1 ? '/app/query-builder/data-sources/new' : '/app/query-builder/data-models/order-list')} />
 
         <PageHeader
           title={
@@ -441,7 +441,7 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
                     return;
                   }
                   setQueryState(q => ({ ...q, saved: true }));
-                  navigate('/app/data/query-builder/publish');
+                  navigate('/app/query-builder/query/publish');
                 }}
               >
                 Save report

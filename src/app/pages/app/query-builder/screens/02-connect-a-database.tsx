@@ -47,7 +47,7 @@ const schemas = [
 ];
 
 const connected = [
-  { name: 'Solartopps (Test)', detail: 'PostgreSQL · 3 schemas', path: '/app/data/data-sources/solartopps' },
+  { name: 'Solartopps (Test)', detail: 'PostgreSQL · 3 schemas', path: '/app/query-builder/data-sources/solartopps' },
   { name: 'SolarTopps DB', detail: 'PostgreSQL · 2 schemas' },
   { name: 'HRMS Test DB', detail: 'MySQL · 1 schema' },
 ];
@@ -209,7 +209,7 @@ export default function ConnectADatabaseScreen() {
                 showToast('Connection test failed', { type: 'error', body: 'Check the details and try again.' });
               } else {
                 showToast(`Connected to ${snapshot.name.trim()}`, { body: 'Pick a table to model next.' });
-                timers.current.push(window.setTimeout(() => navigate('/app/data/data-sources/solartopps'), 1200));
+                timers.current.push(window.setTimeout(() => navigate('/app/query-builder/data-sources/solartopps'), 1200));
               }
             } else {
               setTest({ status: 'running', checks: { ...checks, [next]: { state: 'running' } } });

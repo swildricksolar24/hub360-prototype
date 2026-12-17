@@ -7,7 +7,7 @@ import styles from './QbFrame.module.css';
 export type QbFrameProps = {
   /**
    * The screen's menu item in the Figma DB sidebar. Kept for reference only: inside hub360 the shell's Tier 1 / Tier 2
-   * menus show where you are (navigation.ts: Build, Data & Analytics, Orders).
+   * menus show where you are (navigation.ts: the Query Builder section and its pages).
    */
   active?: string;
   /** Breadcrumb labels, Figma text (e.g. Data & Analytics / Query Builder / Orders Report). The last is the page. */

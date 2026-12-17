@@ -42,30 +42,30 @@ export const SECTIONS: NavSection[] = [
       { id: 'orders', label: 'Orders', icon: 'orders', recordLabel: id => findOrder(id)?.number, hidden: true },
     ],
   },
-  // The Query Builder flow (Figma "DB" mGnZs7jlgChj7VYOQs93Ph, section 11:768; pages/app/query-builder/). Its sidebar's
-  // WORKSPACE › Orders, BUILD and DATA & ANALYTICS groups become these three sections. Figma's other items there
-  // (Workspace › Dashboard, Build › Views and Forms, Data & Analytics › Reports) aren't built.
-  // Orders is the report the flow publishes (07, and its order drawer 08 at /app/orders/<id>).
-  { id: 'orders', label: 'Orders', icon: 'orders' },
+  // The Query Builder flow (Figma "DB" mGnZs7jlgChj7VYOQs93Ph, section 11:768; pages/app/query-builder/), kept in its
+  // own section: its Tier 2 pages are the flow's steps, in order, all under /app/query-builder/. The DB sidebar's
+  // groups (Workspace › Orders, Build › Navigation, Data & Analytics › Data Sources / Data Models / Query Builder) stay
+  // in the screens' breadcrumbs. Its other items (Dashboard, Views, Forms, Reports) aren't built.
   {
-    id: 'build',
-    label: 'Build',
-    icon: 'edit',
-    pages: [{ id: 'navigation', label: 'Navigation', icon: 'menu' }],
-  },
-  {
-    id: 'data',
-    label: 'Data & Analytics',
+    id: 'query-builder',
+    label: 'Query Builder',
     icon: 'data',
     pages: [
+      // 01: add the Orders menu item the flow publishes into
+      { id: 'navigation', label: 'Navigation', icon: 'menu' },
+      // 02–03
       {
         id: 'data-sources',
         label: 'Data Sources',
         icon: 'folder',
         recordLabel: id => ({ new: 'New connection', solartopps: 'Solartopps (Test)' })[id],
       },
+      // 04
       { id: 'data-models', label: 'Data Models', icon: 'table', recordLabel: id => (id === 'order-list' ? 'Order list' : undefined) },
-      { id: 'query-builder', label: 'Query Builder', icon: 'filter', recordLabel: id => (id === 'publish' ? 'Publish' : undefined) },
+      // 05–06
+      { id: 'query', label: 'Query Builder', icon: 'filter', recordLabel: id => (id === 'publish' ? 'Publish' : undefined) },
+      // 07–08: the published Orders report and its order drawer (not Inventory › Orders)
+      { id: 'orders', label: 'Orders', icon: 'orders', recordLabel: id => `Order ${id}` },
     ],
   },
 ];
