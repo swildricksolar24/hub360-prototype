@@ -48,10 +48,49 @@
   min-height: 0;
 }
 
-.tier1 {
+/* Each menu is a column: the menu itself scrolls, with its collapse / expand button at the bottom right */
+.tier1Rail,
+.tier2Rail {
+  display: flex;
   flex: none;
+  flex-direction: column;
+  min-height: 0;
+}
+.tier1Rail {
+  background: var(--color-surfaces-base);
+}
+.tier2Rail {
+  background: var(--color-surfaces-sunken);
+}
+.menuToggle {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: var(--space-8) var(--space-16) var(--space-16);
+}
+/* Under 1280px Tier 1's side padding is 8px (below); keep its button in line with the menu's */
+@media (max-width: 1279px) {
+  .tier1Rail .menuToggle {
+    padding-inline: var(--space-8);
+  }
+}
+.menuToggle[data-collapsed] {
+  justify-content: center;
+  padding-inline: var(--space-8);
+}
+
+.tier1 {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   background: var(--color-surfaces-base);
+}
+/*
+ * Shell only: a collapsed Tier 1 button is as big as a collapsed Tier 2 one, a 38px box around the 24px icon. The
+ * doubled class outranks SideMenuButton's own padding.
+ */
+.tier1.tier1 button[data-tier='1'][data-variant='compact'] > span:first-child {
+  padding: calc((38px - var(--icon-size)) / 2);
 }
 /*
  * Shell only: under 1280px Tier 1 gets narrower side padding, Volt space-8 instead of NavTier1's space-16, so the page
@@ -75,7 +114,8 @@
 }
 
 .tier2 {
-  flex: none;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   background: var(--color-surfaces-sunken);
 }
@@ -93,6 +133,10 @@
 }
 .tier2[data-variant='default'] button[data-tier='2'] > span:first-child {
   width: auto;
+}
+/* Shell only: one width in every section, so the page doesn't shift between them (fits "Query History"; no token) */
+.tier2[data-variant='default'] button[data-tier='2'] {
+  min-width: 142px;
 }
 /*
  * Tier 1 and Tier 2 resting fill (shell only): Gray Fill/Weaker, the weakest gray token, at a quarter strength in
@@ -118,12 +162,25 @@
   --bg: var(--nav-rest-fill);
 }
 /*
- * Tier 1 gets the same resting fill on its icon boxes. SideMenuButton gives Tier 1 a resting fill of its own, so this
- * rule names the resting state explicitly (not hovered, pressed, focused, selected or disabled) and leaves every
+ * Tier 1 gets the same resting fill on its icon boxes, and so does a collapsed Tier 2. SideMenuButton gives those a
+ * resting fill of its own, so this rule names the resting state explicitly (not hovered, pressed, focused, selected or disabled) and leaves every
  * other state's fill to the component.
  */
-.tier1 button[data-tier='1']:not(:hover, :active, :focus-visible, [aria-current='page'], :disabled) {
+.tier1 button[data-tier='1']:not(:hover, :active, :focus-visible, [aria-current='page'], :disabled),
+.tier2[data-variant='collapsed'] button[data-tier='2']:not(:hover, :active, :focus-visible, [aria-current='page'], :disabled) {
   --bg: var(--nav-rest-fill);
+}
+/*
+ * Shell only: Tier 1 and Tier 2 labels are 12px (Volt small) instead of Figma's 10px (tiny). A Tier 1 label wider than
+ * the 64px button ("Query Builder") wraps onto a second line instead of being cut off; Tier 2 widens to fit its labels.
+ */
+.tier1 button[data-tier='1'],
+.tier2 button[data-tier='2'] {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+.tier1 button[data-tier='1'] > span:last-child {
+  white-space: normal;
 }
 
 /*

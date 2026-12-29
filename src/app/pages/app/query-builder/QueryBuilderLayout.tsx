@@ -108,7 +108,7 @@ function FlowHelper() {
   return (
     <>
       <PrototypeHelper title="Query Builder flow">
-        {/* New Query isn't in Tier 2 (the Figma menu has no such page), so it opens from here, in its own tab */}
+        {/* New Query also opens from here, in its own tab, as its Tier 2 page does */}
         <Button size="medium" variant="outline" icon="plus" onClick={() => navigate(NEW_QUERY_PATH, NEW_TAB_STATE)}>
           New Query
         </Button>

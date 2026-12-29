@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Keyboar
 import { Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { Footer } from '../../components/Footer/Footer';
 import { Header } from '../../components/Header/Header';
+import { IconButton } from '../../components/IconButton/IconButton';
 import { Logo } from '../../components/Logo/Logo';
 import { NavTabBar, NavTabSmall } from '../../components/NavTabBar/NavTabBar';
 import { NavTier1 } from '../../components/NavTier1/NavTier1';
@@ -23,6 +24,7 @@ import {
   locationLabel,
   sectionPath,
 } from './navigation';
+import { useSideMenu } from './sideMenus';
 import { useMediaQuery } from './useMediaQuery';
 import styles from './AppShell.module.css';
 
@@ -41,9 +43,6 @@ const NEW_TAB = '/app/new-tab/';
 
 /** How long after a page opens its preview is taken (ms): long enough for it to finish loading and animating. */
 const PREVIEW_DELAY_MS = 1000;
-
-/** Tier 1's icon size (bigger than Figma's 24px: the design system's next size up). */
-const RAIL_ICON_SIZE = 32;
 
 /**
  * A tab shows the page name with that page's icon; `title` is the full "Section · Page" name. `blank` marks a New Tab
@@ -71,10 +70,11 @@ export function AppShell() {
   const pageLabel = utility?.label ?? locationLabel(sectionId, pageId);
   const label = recordName ? `${pageLabel} · ${recordName}` : pageLabel;
 
-  // Figma's compact variant: Tier 2 collapsed from 1280px down (so tables get about 140px more room at laptop widths).
-  // Tier 1 always keeps its default (labelled) state, so the rail looks the same in every section (a product decision:
-  // Figma's Shell also has a compact Tier 1 beside Tier 2, which made the rail change with the section).
-  const tier2Collapsed = useMediaQuery('(max-width: 1280px)');
+  // Figma's compact variants, each menu with its own collapse / expand button. Until its button is used, Tier 2 is
+  // collapsed from 1280px down (so tables get about 140px more room at laptop widths) and Tier 1 keeps its labels.
+  // Tier 1 never changes with the section (a product decision: Figma's Shell also has a compact Tier 1 beside Tier 2).
+  const tier1Menu = useSideMenu('tier1');
+  const tier2Menu = useSideMenu('tier2', useMediaQuery('(max-width: 1280px)'));
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
   // Tier 2 animation (not in Figma): when a section with Tier 2 pages opens, the menu's slot grows out of the
@@ -292,28 +292,34 @@ export function AppShell() {
         avatar={<AccountMenu />}
       />
       <div className={styles.body}>
-        <NavTier1
-          className={styles.tier1}
-          items={SECTIONS.map(({ id, label, icon }) => ({ id, label, icon }))}
-          value={section?.id}
-          onChange={id => {
-            const next = findSection(id);
-            if (next) navigate(sectionPath(next), NEW_TAB_STATE);
-          }}
-          iconSize={RAIL_ICON_SIZE}
-        />
+        <div className={styles.tier1Rail}>
+          <NavTier1
+            className={styles.tier1}
+            items={SECTIONS.map(({ id, label, icon }) => ({ id, label, icon }))}
+            value={section?.id}
+            onChange={id => {
+              const next = findSection(id);
+              if (next) navigate(sectionPath(next), NEW_TAB_STATE);
+            }}
+            compact={tier1Menu.collapsed}
+            // The same icon size as Tier 2 when collapsed too (Figma's compact Tier 1 draws 16px)
+            iconSize={24}
+          />
+          <MenuToggle menu="main menu" {...tier1Menu} />
+        </div>
         {section?.pages && (
           <div ref={tier2Slot} className={styles.tier2Slot}>
-            <NavTier2
-              className={styles.tier2}
-              aria-label={section.label}
-              items={section.pages.filter(p => !p.hidden)}
-              value={pageId}
-              onChange={id => navigate(sectionPath(section, id), NEW_TAB_STATE)}
-              variant={tier2Collapsed ? 'collapsed' : 'default'}
-              // The design system's 20px icon size (Figma draws 24px), in the same 38px box
-              iconSize={20}
-            />
+            <div className={styles.tier2Rail}>
+              <NavTier2
+                className={styles.tier2}
+                aria-label={section.label}
+                items={section.pages.filter(p => !p.hidden)}
+                value={pageId}
+                onChange={id => navigate(sectionPath(section, id), NEW_TAB_STATE)}
+                variant={tier2Menu.collapsed ? 'collapsed' : 'default'}
+              />
+              <MenuToggle menu={`${section.label} menu`} {...tier2Menu} />
+            </div>
           </div>
         )}
         <main className={styles.content} id="main">
@@ -348,6 +354,23 @@ export function AppShell() {
         onClose={inbox.close}
         onToggleBookmark={id => inbox.openKind && inbox.toggleBookmark(inbox.openKind, id)}
         onRemove={id => inbox.openKind && inbox.remove(inbox.openKind, id)}
+      />
+    </div>
+  );
+}
+
+/** The collapse / expand button at the bottom right of a side menu. */
+function MenuToggle({ menu, collapsed, toggle }: { menu: string; collapsed: boolean; toggle: () => void }) {
+  const label = `${collapsed ? 'Expand' : 'Collapse'} ${menu}`;
+  return (
+    <div className={styles.menuToggle} data-collapsed={collapsed || undefined}>
+      <IconButton
+        size="small"
+        icon={collapsed ? 'chevron-right' : 'chevron-left'}
+        label={label}
+        title={label}
+        aria-expanded={!collapsed}
+        onClick={toggle}
       />
     </div>
   );

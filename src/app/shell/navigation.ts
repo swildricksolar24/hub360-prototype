@@ -49,8 +49,8 @@ export const SECTIONS: NavSection[] = [
   // The Query Builder (Figma "DB" mGnZs7jlgChj7VYOQs93Ph; pages/app/query-builder/). Tier 2 follows the frames on the
   // page "Volt redesign · Data Sources" (38:3456): Data Sources, Data Models, Query Builder, Reports, Query History.
   // Data Sources is first, so the Tier 1 button lands there. Reports and Query History aren't built yet.
-  // New Query and the walkthrough's other screens (01 Navigation, 07–08 Orders) are hidden from Tier 2: they open
-  // from the Helper and from links in the flow, and keep their tab names.
+  // New Query comes after them (it isn't in the Figma menu). The walkthrough's other screens (01 Navigation, 07–08
+  // Orders) are hidden from Tier 2: they open from the Helper and from links in the flow, and keep their tab names.
   {
     id: 'query-builder',
     label: 'Query Builder',
@@ -71,7 +71,7 @@ export const SECTIONS: NavSection[] = [
       { id: 'query-history', label: 'Query History', icon: 'calendar' },
       // New Query: the flow from an empty workspace, in build order, with the floating Query Builder guide. Its steps
       // open at /app/query-builder/new/<step> (flow.ts newQueryFlow).
-      { id: 'new', label: 'New Query', icon: 'plus', recordLabel: id => newQueryLabels[id], hidden: true },
+      { id: 'new', label: 'New Query', icon: 'plus', recordLabel: id => newQueryLabels[id] },
       // 01: add the Orders menu item the flow publishes into
       { id: 'navigation', label: 'Navigation', icon: 'menu', hidden: true },
       // 07–08: the published Orders report and its order drawer (not Inventory › Orders)
