@@ -1,0 +1,258 @@
+/* Query Builder › Data Sources (Figma "Volt redesign · Data Sources", 38:3456) */
+
+.weak {
+  margin: 0;
+  color: var(--color-gray-text-weak);
+}
+.strongText {
+  margin: 0;
+  color: var(--color-gray-text-strong);
+}
+
+/*
+ * Figma frames: the page is a 1220px column centered in the content area, as tall as the area. The header and the
+ * panels sit 12px apart (RecordPage's page and content gaps are 24px, so they're narrowed here).
+ */
+.frame {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1220px; /* Figma content column width; no token */
+  min-height: 100%;
+  margin-inline: auto;
+}
+.frame > * {
+  flex: 1 0 auto;
+  gap: var(--space-12);
+}
+
+/* ---------- Panels: the connections list (360px) and the selected one, filling the rest of the height ---------- */
+.panels {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: stretch;
+  gap: var(--space-12);
+}
+
+/* Figma: Surfaces/Sunken, Gray Stroke/Disabled, 12px corners, 24px padding, 16px gaps */
+.listCard,
+.mainCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  box-sizing: border-box;
+  padding: var(--space-24);
+  border-radius: var(--radius-12);
+  background: var(--color-surfaces-sunken);
+  box-shadow: inset 0 0 0 var(--stroke-width-1) var(--color-gray-stroke-disabled);
+}
+.listCard {
+  flex: none;
+  width: 360px; /* Figma connections card width; no token */
+}
+.mainCard {
+  flex: 1;
+  min-width: 0;
+}
+
+.listHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+.listActions {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Figma local component "Connection Row" (52:3936): 8 / 16px padding, 8px gaps, 12px corners; teal when selected */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  padding: var(--space-8) var(--space-16);
+  border: 0;
+  border-radius: var(--radius-12);
+  background: transparent;
+  color: var(--color-gray-text-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.row:hover {
+  background: var(--color-gray-fill-hover);
+}
+.row[aria-pressed='true'] {
+  background: var(--color-brand-teal-fill-weaker);
+}
+.row:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--stroke-width-2) var(--color-gray-stroke-weaker);
+}
+.rowIcon {
+  flex: none;
+  color: var(--color-gray-fill-strong);
+}
+.rowText {
+  flex: 1;
+  min-width: 0;
+}
+/* Figma "No connections": centred in the rest of the card */
+.listEmpty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: var(--space-24) 0;
+  color: var(--color-gray-text-weak);
+  text-align: center;
+}
+
+/* ---------- Empty state (Figma local component "Empty State", 40:2286): 480px, centred ---------- */
+.empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-16);
+  max-width: 480px; /* Figma Empty State width; no token */
+  margin: 0 auto;
+  text-align: center;
+}
+.emptyIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-80); /* Figma Icon disc: 80px */
+  height: var(--space-80);
+  border-radius: var(--radius-80);
+  background: var(--color-brand-teal-fill-weaker);
+  color: var(--color-brand-teal-text-strong);
+}
+
+/* ---------- Connection detail (Figma local component "Connection Detail", 51:3211) ---------- */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+.detailHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+.detailTitle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.detailActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.menuAnchor {
+  position: relative;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-16);
+  margin: 0;
+  padding: var(--space-16);
+  border-radius: var(--radius-12);
+  background: var(--color-surfaces-overlay);
+}
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.fact dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.nextStep {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-16);
+  border-radius: var(--radius-12);
+  background: var(--color-surfaces-overlay);
+  box-shadow: inset 0 0 0 var(--stroke-width-1) var(--color-brand-teal-stroke-weak);
+}
+.nextText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.nextText p {
+  margin: 0;
+}
+
+/* ---------- Add database connection dialog ---------- */
+.dialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+.groupTitle {
+  margin: 0;
+  color: var(--color-gray-text-strong);
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    transition: none;
+  }
+}
+
+@media (max-width: 1279px) {
+  .panels {
+    flex-direction: column;
+  }
+  .listCard {
+    width: auto;
+  }
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

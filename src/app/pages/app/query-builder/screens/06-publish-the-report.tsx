@@ -12,6 +12,8 @@ import { SideMenuButton } from '../../../../../components/SideMenuButton/SideMen
 import { Tag } from '../../../../../components/Tag/Tag';
 import { TextInput } from '../../../../../components/TextInput/TextInput';
 import { Toggle } from '../../../../../components/Toggle/Toggle';
+import { blankQuery, figmaQuery, type Query } from '../query/engine';
+import { useMarkDone, useRun, useSource } from '../prototype/run';
 import { useFillIns, useFlowState } from '../prototype/store';
 import { showToast } from '../prototype/toast';
 import { PHONE_QUERY } from '../frame/QbFrame';
@@ -110,7 +112,16 @@ function ChipPicker({ values, options, add, noun, onChange }: { values: string[]
 /** 06 · Publish the report (Figma 16:1518): 05 under the scrim with the Publish report panel (16:1995). */
 export default function PublishTheReport() {
   const navigate = useNavigate();
-  const [form, setForm] = useFlowState<PublishReportForm>('06.form', DEFAULTS);
+  const { fresh, to } = useRun();
+  const markDone = useMarkDone();
+  const source = useSource();
+  // The query under the panel (05's, so the same initial as 05 in each run)
+  const [query] = useFlowState<Query>('05.query', fresh ? blankQuery : figmaQuery);
+  // New Query adds the menu item on its own step (Add it to the menu), so the pin starts off there
+  const [form, setForm] = useFlowState<PublishReportForm>('06.form', fresh ? { ...DEFAULTS, pinToMenu: false } : DEFAULTS);
+  const [, setPublishedQuery] = useFlowState<Query | null>('06.query', null);
+  const nothingToPublish = query.models.length === 0 || query.fields.length === 0;
+  const sampleName = fresh ? (query.title === blankQuery().title ? 'Open orders' : query.title) : 'Orders Report';
   const [, setPublished] = useFlowState<(PublishReportForm & { at: string }) | null>('06.published', null);
   const [nameError, setNameError] = useState<string>();
   const phone = useMediaQuery(PHONE_QUERY);
@@ -121,31 +132,38 @@ export default function PublishTheReport() {
     useMemo(
       () => [
         {
-          label: 'Report name (Figma sample)',
+          label: fresh ? `Report name (${sampleName})` : 'Report name (Figma sample)',
           apply: () => {
             setNameError(undefined);
-            setForm(f => ({ ...f, name: 'Orders Report' }));
+            setForm(f => ({ ...f, name: sampleName }));
           },
         },
       ],
-      [setForm],
+      [setForm, fresh, sampleName],
     ),
   );
 
-  const reportName = form.name.trim() || 'Orders Report';
+  const reportName = form.name.trim() || (fresh ? 'New report' : 'Orders Report');
   const detailViews = DETAIL_VIEWS.includes(form.detailView) ? DETAIL_VIEWS : [...DETAIL_VIEWS, form.detailView];
-  const cancel = useCallback(() => navigate('/app/query-builder/query'), [navigate]);
+  const cancel = useCallback(() => navigate(to('05')), [navigate, to]);
   const publish = () => {
     if (!form.name.trim()) {
       setNameError('Name the report before you publish it.');
       document.getElementById('publish-report-name')?.focus();
       return;
     }
+    if (nothingToPublish) return;
     setPublished({ ...form, name: form.name.trim(), at: new Date().toISOString() });
+    setPublishedQuery({ ...query, saved: true });
+    markDone('publish');
     showToast(`${form.name.trim()} published`, {
-      body: form.pinToMenu ? 'It’s live and pinned to the menu as Orders.' : 'It’s live. Pin it to the menu any time.',
+      body: fresh
+        ? 'It’s live. Next, add it to the app menu.'
+        : form.pinToMenu
+          ? 'It’s live and pinned to the menu as Orders.'
+          : 'It’s live. Pin it to the menu any time.',
     });
-    navigate('/app/query-builder/orders');
+    navigate(fresh ? to('01') : to('07'));
   };
 
   return (
@@ -169,6 +187,13 @@ export default function PublishTheReport() {
             </header>
 
             <div className={styles.body}>
+              {nothingToPublish && (
+                <Message
+                  type="caution"
+                  title="Nothing to publish yet"
+                  body="Add a model to the query and tick at least one field, then choose Save report."
+                />
+              )}
               <Section n={1} title="Name">
                 <TextInput
                   id="publish-report-name"
@@ -249,7 +274,7 @@ export default function PublishTheReport() {
                 {form.pinToMenu && (
                   <div className={styles.preview}>
                     <div className={styles.previewItem} aria-hidden>
-                      <SideMenuButton tier={2} icon="orders" label="Orders" selected tabIndex={-1} />
+                      <SideMenuButton tier={2} icon="orders" label={fresh ? reportName : 'Orders'} selected tabIndex={-1} />
                     </div>
                     <span className={`text-small-regular ${styles.muted}`}>{`Opens ${reportName}`}</span>
                     <Tag size="small" className={styles.previewTag}>
@@ -261,11 +286,13 @@ export default function PublishTheReport() {
             </div>
 
             <footer className={styles.footer}>
-              <p className={`text-small-regular ${styles.muted} ${styles.footnote}`}>Live data · updates with Solarsoft</p>
+              <p className={`text-small-regular ${styles.muted} ${styles.footnote}`}>
+                Live data · updates with {fresh ? source.name : 'Solarsoft'}
+              </p>
               <Button variant="outline" size="medium" onClick={cancel}>
                 Cancel
               </Button>
-              <Button variant="brand" size="medium" type="submit">
+              <Button variant="brand" size="medium" type="submit" disabled={nothingToPublish}>
                 Publish report
               </Button>
             </footer>

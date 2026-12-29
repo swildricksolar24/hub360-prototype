@@ -6,6 +6,7 @@
 import { findItem } from '../pages/app/inventory/items/itemStore';
 import { findOrder } from '../pages/app/inventory/orders/orderStore';
 import { findWarehouse } from '../pages/app/inventory/warehouseStore';
+import { newQueryLabels } from '../pages/app/query-builder/flow';
 
 export type NavPage = {
   id: string;
@@ -42,30 +43,39 @@ export const SECTIONS: NavSection[] = [
       { id: 'orders', label: 'Orders', icon: 'orders', recordLabel: id => findOrder(id)?.number, hidden: true },
     ],
   },
-  // The Query Builder flow (Figma "DB" mGnZs7jlgChj7VYOQs93Ph, section 11:768; pages/app/query-builder/), kept in its
-  // own section: its Tier 2 pages are the flow's steps, in order, all under /app/query-builder/. The DB sidebar's
-  // groups (Workspace › Orders, Build › Navigation, Data & Analytics › Data Sources / Data Models / Query Builder) stay
-  // in the screens' breadcrumbs. Its other items (Dashboard, Views, Forms, Reports) aren't built.
+  // Developer: in the DB file's Shell (Figma "Volt redesign · Data Sources", 38:3456) between Dashboard and Query
+  // Builder. Not built yet: it opens the "not built" page.
+  { id: 'developer', label: 'Developer', icon: 'monitor' },
+  // The Query Builder (Figma "DB" mGnZs7jlgChj7VYOQs93Ph; pages/app/query-builder/). Tier 2 follows the frames on the
+  // page "Volt redesign · Data Sources" (38:3456): Data Sources, Data Models, Query Builder, Reports, Query History.
+  // Data Sources is first, so the Tier 1 button lands there. Reports and Query History aren't built yet.
+  // New Query and the walkthrough's other screens (01 Navigation, 07–08 Orders) are hidden from Tier 2: they open
+  // from the Helper and from links in the flow, and keep their tab names.
   {
     id: 'query-builder',
     label: 'Query Builder',
     icon: 'data',
     pages: [
-      // 01: add the Orders menu item the flow publishes into
-      { id: 'navigation', label: 'Navigation', icon: 'menu' },
-      // 02–03
+      // The Data Sources page; 02 (new) and 03 (solartopps) open under it
       {
         id: 'data-sources',
         label: 'Data Sources',
-        icon: 'folder',
-        recordLabel: id => ({ new: 'New connection', solartopps: 'Solartopps (Test)' })[id],
+        icon: 'data',
+        recordLabel: id => ({ new: 'New connection', solartopps: 'Pick a table' })[id],
       },
       // 04
       { id: 'data-models', label: 'Data Models', icon: 'table', recordLabel: id => (id === 'order-list' ? 'Order list' : undefined) },
       // 05–06
       { id: 'query', label: 'Query Builder', icon: 'filter', recordLabel: id => (id === 'publish' ? 'Publish' : undefined) },
+      { id: 'reports', label: 'Reports', icon: 'reports' },
+      { id: 'query-history', label: 'Query History', icon: 'calendar' },
+      // New Query: the flow from an empty workspace, in build order, with the floating Query Builder guide. Its steps
+      // open at /app/query-builder/new/<step> (flow.ts newQueryFlow).
+      { id: 'new', label: 'New Query', icon: 'plus', recordLabel: id => newQueryLabels[id], hidden: true },
+      // 01: add the Orders menu item the flow publishes into
+      { id: 'navigation', label: 'Navigation', icon: 'menu', hidden: true },
       // 07–08: the published Orders report and its order drawer (not Inventory › Orders)
-      { id: 'orders', label: 'Orders', icon: 'orders', recordLabel: id => `Order ${id}` },
+      { id: 'orders', label: 'Orders', icon: 'orders', recordLabel: id => `Order ${id}`, hidden: true },
     ],
   },
 ];

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { QbFrame } from '../frame/QbFrame';
 import { Page, PageHeader } from '../frame/Page';
+import { reportPathFor, useMarkDone, useRun } from '../prototype/run';
 import { useFillIns, useFlowState } from '../prototype/store';
 import { showToast } from '../prototype/toast';
 import { Button } from '../../../../../components/Button/Button';
@@ -134,9 +135,14 @@ function dropBefore(items: MenuItem[], dragId: string, targetId: string | null) 
 /* ---------- Screen ---------- */
 
 export default function AddTheOrdersMenuScreen() {
-  const [menu, setMenu] = useFlowState<MenuItem[]>('01.menu', initialMenu);
-  const [selectedId, setSelectedId] = useFlowState<string>('01.selected', 'orders');
-  const [draft, setDraft] = useFlowState<MenuItem | null>('01.draft', () => initialMenu.find(i => i.id === 'orders')!);
+  const { fresh } = useRun();
+  const markDone = useMarkDone();
+  const [published] = useFlowState<{ name: string } | null>('06.published', null);
+  const reportPath = published ? reportPathFor(published.name) : null;
+  // A new workspace has no Orders item yet: the user adds one for the report they published
+  const [menu, setMenu] = useFlowState<MenuItem[]>('01.menu', fresh ? initialMenu.filter(i => i.id !== 'orders') : initialMenu);
+  const [selectedId, setSelectedId] = useFlowState<string>('01.selected', fresh ? '' : 'orders');
+  const [draft, setDraft] = useFlowState<MenuItem | null>('01.draft', () => (fresh ? null : initialMenu.find(i => i.id === 'orders')!));
   const [collapsed, setCollapsed] = useState<string[]>(['help']);
   const [query, setQuery] = useState('');
   const [dragId, setDragId] = useState<string | null>(null);
@@ -189,7 +195,12 @@ export default function AddTheOrdersMenuScreen() {
     setMenu(m => m.map(i => (i.id === next.id ? next : i)));
     setDraft(next);
     setRolesOpen(false);
-    showToast(`“${label}” saved to the app menu`);
+    if (fresh && reportPath && next.opens === reportPath) {
+      markDone('menu');
+      showToast(`“${label}” saved to the app menu`, { body: `It opens ${published!.name}. Next, open the live report.` });
+    } else {
+      showToast(`“${label}” saved to the app menu`);
+    }
   };
 
   const cancel = () => {
@@ -219,8 +230,32 @@ export default function AddTheOrdersMenuScreen() {
 
   const move = (id: string, dir: -1 | 1) => setMenu(m => moveAmongSiblings(m, id, dir));
 
-  const fillIns = useMemo(
-    () => [
+  const fillIns = useMemo(() => {
+    // New Query: the item for the report the user published (none until there is one)
+    if (fresh) {
+      if (!published || !reportPath) return [];
+      return [
+        {
+          label: `Menu item for ${published.name}`,
+          apply: () => {
+            const target = menu.find(i => i.isNew && !i.label) ?? addItem(false);
+            setSelectedId(target.id);
+            setDraft({
+              ...target,
+              label: published.name,
+              parent: null,
+              opens: reportPath,
+              icon: 'cube',
+              visible: true,
+              roles: [],
+              module: 'all',
+            });
+            setLabelError(false);
+          },
+        },
+      ];
+    }
+    return [
       {
         label: 'Orders menu item (Figma sample)',
         apply: () => {
@@ -230,10 +265,19 @@ export default function AddTheOrdersMenuScreen() {
           setLabelError(false);
         },
       },
-    ],
-    [menu],
-  );
+    ];
+  }, [menu, fresh, published, reportPath]);
   useFillIns('01', fillIns);
+
+  // Opens: in New Query the report the user published takes the place of Figma's "Orders report"
+  const opensOptions = fresh
+    ? [
+        ...pageOptions.filter(o => o.value !== '/reports/orders'),
+        published && reportPath
+          ? { value: reportPath, label: `${published.name} · ${reportPath}` }
+          : { value: '/reports/new', label: 'Your report', disabled: true, hint: 'Publish it first' },
+      ]
+    : pageOptions;
 
   // Rows to render: the saved menu, with the selected item showing its unsaved edits live.
   const live = menu.map(i => (editing && i.id === editing.id ? editing : i));
@@ -385,7 +429,9 @@ export default function AddTheOrdersMenuScreen() {
           {/* ---------- Item editor (11:1076) ---------- */}
           {!editing ? (
             <CardLarge title="No item selected">
-              <p className={`text-medium-regular ${styles.weak}`}>Pick a menu item to edit it.</p>
+              <p className={`text-medium-regular ${styles.weak}`}>
+                {fresh ? 'Choose + New item to add one for your report.' : 'Pick a menu item to edit it.'}
+              </p>
             </CardLarge>
           ) : (
             <CardLarge
@@ -428,12 +474,16 @@ export default function AddTheOrdersMenuScreen() {
                 <Dropdown
                   label="Opens"
                   placeholder="Choose a page or report…"
-                  options={pageOptions}
+                  options={opensOptions}
                   value={editing.opens || null}
                   onChange={v => update({ opens: v as string })}
                 />
                 <p className={`text-small-regular ${styles.weak}`}>
-                  Leave empty for now. When you publish the Orders report, you can pin it here in one click.
+                  {fresh
+                    ? published
+                      ? `Pick ${published.name} so the item opens your report.`
+                      : 'Publish your report first, then pick it here.'
+                    : 'Leave empty for now. When you publish the Orders report, you can pin it here in one click.'}
                 </p>
               </div>
               <div className={styles.field}>

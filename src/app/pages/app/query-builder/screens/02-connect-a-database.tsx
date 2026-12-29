@@ -1,7 +1,22 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { QbFrame } from '../frame/QbFrame';
 import { Page, PageHeader } from '../frame/Page';
+import { useChooseSource, useOwnConnection, useRun } from '../prototype/run';
+import { connectionDetail, existingConnections } from '../data/connections';
+import {
+  blankConnection as blank,
+  CheckList,
+  connectionErrors,
+  dbTypes,
+  encryptionOptions,
+  sampleConnection as sample,
+  schemaChoices as schemas,
+  useConnectionTest,
+  type Connection,
+  type DbType,
+  type TestStatus,
+} from '../data-sources/connectionTest';
 import { useFillIns, useFlowState } from '../prototype/store';
 import { showToast } from '../prototype/toast';
 import { Badge, type BadgeColor } from '../../../../../components/Badge/Badge';
@@ -12,117 +27,16 @@ import { Dropdown } from '../../../../../components/Dropdown/Dropdown';
 import { Icon } from '../../../../../components/Icon/Icon';
 import { Message } from '../../../../../components/Message/Message';
 import { Pipeline } from '../../../../../components/Pipeline/Pipeline';
-import { Progress } from '../../../../../components/Progress/Progress';
 import { RadioButton } from '../../../../../components/RadioButton/RadioButton';
 import { Tag } from '../../../../../components/Tag/Tag';
 import { TextInput } from '../../../../../components/TextInput/TextInput';
 import { TwoLineCell } from '../../../../../components/TwoLineCell/TwoLineCell';
 import styles from './02-connect-a-database.module.css';
 
-/* ---------- Data (Figma 11:1285) ---------- */
-
-type DbType = 'postgres' | 'mysql';
-
-const dbTypes: { value: string; name: string; available: boolean; port?: string }[] = [
-  { value: 'postgres', name: 'PostgreSQL', available: true, port: '5432' },
-  { value: 'mysql', name: 'MySQL', available: true, port: '3306' },
-  { value: 'mariadb', name: 'MariaDB', available: false },
-  { value: 'oracle', name: 'Oracle', available: false },
-  { value: 'sqlserver', name: 'SQL Server', available: false },
-];
-
-const encryptionOptions = [
-  { value: 'tls-required', label: 'TLS · required' },
-  { value: 'tls-preferred', label: 'TLS · preferred' },
-  { value: 'none', label: 'None (not recommended)' },
-];
-
-const schemas = [
-  { name: 'orders_mgmt', tables: 25 },
-  { name: 'sales_mgmt', tables: 18 },
-  { name: 'user_mgmt', tables: 9 },
-  { name: 'proposals', tables: 22 },
-  { name: 'inventory', tables: 31 },
-  { name: 'reports', tables: 14 },
-];
-
-const connected = [
-  { name: 'Solartopps (Test)', detail: 'PostgreSQL · 3 schemas', path: '/app/query-builder/data-sources/solartopps' },
-  { name: 'SolarTopps DB', detail: 'PostgreSQL · 2 schemas' },
-  { name: 'HRMS Test DB', detail: 'MySQL · 1 schema' },
-];
-
-type Connection = {
-  type: DbType | null;
-  name: string;
-  host: string;
-  port: string;
-  database: string;
-  encryption: string;
-  username: string;
-  password: string;
-  schemas: string[];
-};
-
-const blank: Connection = {
-  type: null,
-  name: '',
-  host: '',
-  port: '',
-  database: '',
-  encryption: '',
-  username: '',
-  password: '',
-  schemas: [],
-};
-
-/** Figma sample values. The password is a made-up prototype value (12 characters, like the 12 dots in the design). */
-const sample: Connection = {
-  type: 'postgres',
-  name: 'Solarsoft (dev)',
-  host: '10.0.0.12',
-  port: '5432',
-  database: 'solarsoft_dev',
-  encryption: 'tls-required',
-  username: 'reporting_user',
-  password: 'proto-dev-01',
-  schemas: ['orders_mgmt', 'sales_mgmt', 'user_mgmt'],
-};
-
-/* ---------- Connection test ---------- */
-
-type CheckKey = 'host' | 'signin' | 'schemas' | 'write';
-type CheckState = 'pending' | 'running' | 'passed' | 'warning' | 'failed';
-type CheckResult = { state: CheckState; detail?: string };
-type TestStatus = 'idle' | 'running' | 'passed' | 'failed';
-type TestState = { status: TestStatus; checks: Record<CheckKey, CheckResult> };
-
-const checkLabels: Record<CheckKey, string> = {
-  host: 'Host reachable',
-  signin: 'Signed in',
-  schemas: 'Schemas readable',
-  write: 'Write access',
-};
-const checkOrder: CheckKey[] = ['host', 'signin', 'schemas', 'write'];
-
-const idleTest: TestState = {
-  status: 'idle',
-  checks: { host: { state: 'pending' }, signin: { state: 'pending' }, schemas: { state: 'pending' }, write: { state: 'pending' } },
-};
-
-/** What the simulated server answers for each check */
-function runCheck(key: CheckKey, c: Connection): CheckResult {
-  switch (key) {
-    case 'host':
-      return /^[A-Za-z0-9.-]+$/.test(c.host.trim()) ? { state: 'passed', detail: '42 ms' } : { state: 'failed', detail: 'Can’t reach host' };
-    case 'signin':
-      return c.password.length >= 8 ? { state: 'passed', detail: c.username.trim() } : { state: 'failed', detail: 'Wrong username or password' };
-    case 'schemas':
-      return { state: 'passed', detail: `${c.schemas.length} of ${c.schemas.length}` };
-    case 'write':
-      return { state: 'warning', detail: 'Not granted · read only' };
-  }
-}
+/*
+ * Figma DB 11:1285. The connection's fields, sample values and the simulated test are shared with the Data Sources
+ * page's Add database connection dialog (data-sources/connectionTest.tsx).
+ */
 
 /** The test's status: a Volt Badge (pill) once it has run, an outline Tag before. */
 const statusBadge: Record<Exclude<TestStatus, 'idle'>, { color: BadgeColor; label: string }> = {
@@ -131,54 +45,25 @@ const statusBadge: Record<Exclude<TestStatus, 'idle'>, { color: BadgeColor; labe
   failed: { color: 'red', label: 'Failed' },
 };
 
-/** Volt Icon and accessible name for each check state */
-const checkIcon: Record<CheckState, { name: string; label: string }> = {
-  pending: { name: 'none', label: 'Not run' },
-  running: { name: 'progress-activity', label: 'Checking' },
-  passed: { name: 'success', label: 'Passed' },
-  warning: { name: 'caution', label: 'Warning' },
-  failed: { name: 'error', label: 'Failed' },
-};
-
-const STEP_MS = 650;
-
 /* ---------- Screen ---------- */
 
 export default function ConnectADatabaseScreen() {
   const navigate = useNavigate();
+  const { fresh, to } = useRun();
+  const choose = useChooseSource();
+  const own = useOwnConnection();
   const [conn, setConn] = useFlowState<Connection>('02.connection', blank);
-  const [test, setTest] = useState<TestState>(idleTest);
+  const { test, start, stop: stopTest, reset: resetTest, later } = useConnectionTest();
   const [showErrors, setShowErrors] = useState(false);
   const [draftError, setDraftError] = useState(false);
-  const timers = useRef<number[]>([]);
-
-  useEffect(() => () => timers.current.forEach(t => window.clearTimeout(t)), []);
-
-  const stopTest = () => {
-    timers.current.forEach(t => window.clearTimeout(t));
-    timers.current = [];
-  };
 
   const update = (patch: Partial<Connection>) => {
     setConn(c => ({ ...c, ...patch }));
     if (patch.name) setDraftError(false);
-    if (test.status !== 'idle') {
-      stopTest();
-      setTest(idleTest);
-    }
+    if (test.status !== 'idle') resetTest();
   };
 
-  const errors = {
-    type: !conn.type ? 'Pick a database type' : undefined,
-    name: !conn.name.trim() ? 'Give the connection a name' : undefined,
-    host: !conn.host.trim() ? 'Enter the host' : undefined,
-    port: !/^\d{2,5}$/.test(conn.port.trim()) ? 'Enter a port number' : undefined,
-    database: !conn.database.trim() ? 'Enter the database name' : undefined,
-    encryption: !conn.encryption ? 'Choose an encryption setting' : undefined,
-    username: !conn.username.trim() ? 'Enter a username' : undefined,
-    password: !conn.password ? 'Enter the password' : undefined,
-    schemas: conn.schemas.length === 0 ? 'Pick at least one schema' : undefined,
-  };
+  const errors = connectionErrors(conn);
   const err = (key: keyof typeof errors) => (showErrors ? errors[key] : undefined);
   const valid = Object.values(errors).every(e => !e);
 
@@ -189,35 +74,15 @@ export default function ConnectADatabaseScreen() {
       showToast('Fill in the highlighted fields to test the connection', { type: 'caution' });
       return;
     }
-    stopTest();
     const snapshot = conn;
-    const checks = { ...idleTest.checks };
-    setTest({ status: 'running', checks: { ...checks, host: { state: 'running' } } });
-    let failed = false;
-    checkOrder.forEach((key, i) => {
-      timers.current.push(
-        window.setTimeout(
-          () => {
-            if (failed) return;
-            const result = runCheck(key, snapshot);
-            checks[key] = result;
-            failed = result.state === 'failed';
-            const next = checkOrder[i + 1];
-            if (failed || !next) {
-              setTest({ status: failed ? 'failed' : 'passed', checks: { ...checks } });
-              if (failed) {
-                showToast('Connection test failed', { type: 'error', body: 'Check the details and try again.' });
-              } else {
-                showToast(`Connected to ${snapshot.name.trim()}`, { body: 'Pick a table to model next.' });
-                timers.current.push(window.setTimeout(() => navigate('/app/query-builder/data-sources/solartopps'), 1200));
-              }
-            } else {
-              setTest({ status: 'running', checks: { ...checks, [next]: { state: 'running' } } });
-            }
-          },
-          STEP_MS * (i + 1),
-        ),
-      );
+    start(snapshot, result => {
+      if (result.status === 'failed') {
+        showToast('Connection test failed', { type: 'error', body: 'Check the details and try again.' });
+      } else {
+        showToast(`Connected to ${snapshot.name.trim()}`, { body: 'Pick a table to model next.' });
+        choose(null);
+        later(() => navigate(to('03')), 1200);
+      }
     });
   };
 
@@ -232,12 +97,30 @@ export default function ConnectADatabaseScreen() {
   };
 
   const cancel = () => {
-    stopTest();
-    setTest(idleTest);
+    // New Query, with this connection already saved: leave it as it is and go back
+    if (fresh && own) {
+      stopTest();
+      navigate(to('00'));
+      return;
+    }
+    resetTest();
     setConn(blank);
     setShowErrors(false);
     setDraftError(false);
     showToast('New connection discarded', { type: 'info' });
+    // New Query: back to the choice of a new or an existing database
+    if (fresh) navigate(to('00'));
+  };
+
+  /** "Already connected": the walkthrough opens Solartopps (Test)'s page; New Query reads from the one picked */
+  const openConnected = (c: (typeof existingConnections)[number]) => {
+    if (fresh && c.sample) {
+      stopTest();
+      choose(c.id);
+      showToast(`Using ${c.name}`, { body: 'Pick a table to model next.' });
+      navigate(to('03'));
+    } else if (!fresh && c.path) navigate(c.path);
+    else showToast(`${c.name} isn’t part of this prototype`, { type: 'info' });
   };
 
   const fillIns = useMemo(
@@ -245,8 +128,7 @@ export default function ConnectADatabaseScreen() {
       {
         label: 'Sample connection (Solarsoft dev)',
         apply: () => {
-          stopTest();
-          setTest(idleTest);
+          resetTest();
           setConn(sample);
           setDraftError(false);
         },
@@ -254,20 +136,18 @@ export default function ConnectADatabaseScreen() {
       {
         label: 'Sample connection with a wrong password',
         apply: () => {
-          stopTest();
-          setTest(idleTest);
+          resetTest();
           setConn({ ...sample, password: 'oops' });
           setDraftError(false);
         },
       },
     ],
-    [setConn],
+    [setConn, resetTest],
   );
   useFillIns('02', fillIns);
 
   const running = test.status === 'running';
   const portPlaceholder = dbTypes.find(t => t.value === conn.type)?.port ?? 'Port';
-  const doneChecks = checkOrder.filter(k => !['pending', 'running'].includes(test.checks[k].state)).length;
   const pickType = (value: string) => update({ type: value as DbType });
 
   return (
@@ -372,7 +252,9 @@ export default function ConnectADatabaseScreen() {
             </CardLarge>
 
             <CardLarge title={<Step n={3}>Credentials</Step>}>
-              <p className={`text-medium-regular ${styles.weak}`}>Stored encrypted and write-only. Nobody can read them back, including admins.</p>
+              <p className={`text-medium-regular ${styles.weak}`}>
+                Stored encrypted and write-only. Nobody can read them back, including admins.
+              </p>
               <div className={styles.row2}>
                 <TextInput
                   label="Username"
@@ -447,22 +329,7 @@ export default function ConnectADatabaseScreen() {
                 </span>
               }
             >
-              <div aria-live="polite" className={styles.checks}>
-                {running && <Progress value={doneChecks} max={checkOrder.length} label="Connection test progress" width="100%" />}
-                <ul className={styles.checkList}>
-                  {checkOrder.map(key => {
-                    const { state, detail } = test.checks[key];
-                    return (
-                      <li key={key} className={styles.check} data-state={state}>
-                        <span className={styles.checkIcon}>
-                          <Icon name={checkIcon[state].name} size={20} color="currentColor" label={checkIcon[state].label} />
-                        </span>
-                        <span className={`text-medium-regular ${styles.strong} ${styles.checkLabel}`}>{checkLabels[key]}</span>
-                        {detail && <span className={`text-small-regular ${styles.checkDetail}`}>{detail}</span>}
-                      </li>
-                    );
-                  })}
-                </ul>
+              <CheckList test={test}>
                 {test.checks.write.state === 'warning' && (
                   <Message
                     type="caution"
@@ -470,21 +337,21 @@ export default function ConnectADatabaseScreen() {
                   />
                 )}
                 {test.status === 'idle' && <p className={`text-small-regular ${styles.weak}`}>Runs when you choose Test &amp; save.</p>}
-              </div>
+              </CheckList>
             </CardLarge>
 
             <CardLarge title="Already connected">
+              {/* New Query: choosing one here uses it instead of the new connection */}
+              {fresh && <p className={`text-small-regular ${styles.weak}`}>Choose one to use it instead.</p>}
               <ul className={styles.sources}>
-                {connected.map(c => (
-                  <li key={c.name}>
-                    <button
-                      type="button"
-                      className={styles.source}
-                      onClick={() => (c.path ? navigate(c.path) : showToast(`${c.name} isn’t part of this prototype`, { type: 'info' }))}
-                    >
+                {existingConnections.map(c => (
+                  <li key={c.id}>
+                    <button type="button" className={styles.source} onClick={() => openConnected(c)}>
                       <Icon name="data" size={20} />
-                      <TwoLineCell className={styles.sourceText} title={c.name} description={c.detail} />
-                      <Badge shape="pill" color="green">Healthy</Badge>
+                      <TwoLineCell className={styles.sourceText} title={c.name} description={connectionDetail(c)} />
+                      <Badge shape="pill" color="green">
+                        Healthy
+                      </Badge>
                     </button>
                   </li>
                 ))}

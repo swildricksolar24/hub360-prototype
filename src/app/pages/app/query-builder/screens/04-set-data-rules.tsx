@@ -18,7 +18,8 @@ import { StepList, type StepState } from '../../../../../components/StepList/Ste
 import { Tag } from '../../../../../components/Tag/Tag';
 import { TextInput } from '../../../../../components/TextInput/TextInput';
 import { findTable } from '../data/sourceTables';
-import { flowPath } from '../flow';
+import { useDoneSteps, useMarkDone, useRun, useSource } from '../prototype/run';
+import { NotYet } from '../frame/NotYet';
 import { useFillIns, useFlowState, type FillIn } from '../prototype/store';
 import { showToast } from '../prototype/toast';
 import { QbFrame } from '../frame/QbFrame';
@@ -79,6 +80,11 @@ const issuesLabel = (n: number) => `${n} ${n === 1 ? 'issue' : 'issues'}`;
 
 export default function SetDataRules() {
   const navigate = useNavigate();
+  const { fresh, to } = useRun();
+  const markDone = useMarkDone();
+  const source = useSource();
+  const done = useDoneSteps();
+  const tablePicked = !fresh || done.includes('table');
   const [step, setStep] = useFlowState<number>('04.step', DATA_RULES);
   const [grain, setGrain] = useFlowState<string>('04.grain', '');
   const [recordKey, setRecordKey] = useFlowState<string>('04.recordKey', 'id');
@@ -146,6 +152,7 @@ export default function SetDataRules() {
       return;
     }
     setPublished(true);
+    markDone('model');
     showToast('Order list published', { body: 'It’s ready to use in Query Builder.' });
   };
 
@@ -161,7 +168,7 @@ export default function SetDataRules() {
 
   const shownIssues = issueCount(results);
   const summary: [string, string][] = [
-    ['Source', 'Solartopps (Test)'],
+    ['Source', source.name],
     ['Table', `${table.schema}.${table.name}`],
     ['Fields', String(kept.length)],
     ['Record key', recordKey],
@@ -172,183 +179,205 @@ export default function SetDataRules() {
   return (
     <QbFrame active="data-models" breadcrumb={['Data & Analytics', 'Data Models', 'Order list']}>
       <Page>
-        <Pipeline step={2} onStep={n => n === 1 && navigate(flowPath('02'))} />
+        <Pipeline step={2} onStep={n => n === 1 && navigate(to('00'))} />
 
-        <PageHeader
-          title="Order list"
-          status={<Status active={published}>{published ? 'Published' : 'Draft'}</Status>}
-          subtitle="New data model from Solartopps (Test) · orders_mgmt.order_list"
-          actions={
-            <>
-              <Button
-                size="medium"
-                variant="outline"
-                onClick={() => showToast(published ? 'Saved' : 'Draft saved', { body: published ? 'The published version is unchanged.' : undefined })}
-              >
-                Save draft
-              </Button>
-              <Button size="medium" variant="brand" onClick={publish} disabled={published}>
-                {published ? 'Published' : 'Publish model'}
-              </Button>
-            </>
-          }
-        />
+        {!tablePicked ? (
+          <>
+            <PageHeader title="New data model" subtitle="A model starts from one table of a connected database." />
+            <NotYet title="No table picked yet" action="Pick a table" onAction={() => navigate(to('03'))}>
+              Pick the table to model first: choose Create model on order_list. Its fields, key and rules are set here.
+            </NotYet>
+          </>
+        ) : (
+          <>
+            <PageHeader
+              title="Order list"
+              status={<Status active={published}>{published ? 'Published' : 'Draft'}</Status>}
+              subtitle={`New data model from ${source.name} · orders_mgmt.order_list`}
+              actions={
+                <>
+                  <Button
+                    size="medium"
+                    variant="outline"
+                    onClick={() =>
+                      showToast(published ? 'Saved' : 'Draft saved', {
+                        body: published ? 'The published version is unchanged.' : undefined,
+                      })
+                    }
+                  >
+                    Save draft
+                  </Button>
+                  <Button size="medium" variant="brand" onClick={publish} disabled={published}>
+                    {published ? 'Published' : 'Publish model'}
+                  </Button>
+                </>
+              }
+            />
 
-        <div className={styles.main}>
-          <div className={`${styles.card} ${styles.steps}`}>
-            <StepList aria-label="Model steps" steps={steps.map((s, i) => ({ ...s, state: stateOf(i) }))} onSelect={setStep} />
-          </div>
-
-          <section className={`${styles.card} ${styles.panel}`} aria-label={steps[step].title}>
-            {step === 0 && <SourceStep onChange={() => navigate(flowPath('03'))} />}
-            {step === 1 && <FieldsStep kept={kept} onChange={edit(setKept)} recordKey={recordKey} />}
-            {step === DATA_RULES && (
-              <>
-                <StepHead title="Data rules" text="Tell Hub 360 what one row means and who is allowed to see which rows." />
-                <div className={styles.fields}>
-                  <div className={styles.field}>
-                    <TextInput
-                      label="One row represents"
-                      placeholder="e.g. An order"
-                      aria-describedby="s04-grain-hint"
-                      value={grain}
-                      onChange={e => edit(setGrain)(e.target.value)}
-                    />
-                    <p id="s04-grain-hint" className={`text-small-regular ${styles.hint}`}>
-                      Used in labels like “1,445 orders”.
-                    </p>
-                  </div>
-                  <div className={styles.field}>
-                    <Dropdown
-                      label="Record key"
-                      options={columnOptions}
-                      value={recordKey}
-                      onChange={v => edit(setRecordKey)(v as string)}
-                    />
-                    <p className={`text-small-regular ${styles.hint}`}>Opens the matching detail view from any row.</p>
-                  </div>
-                </div>
-
-                <hr className={styles.divider} />
-
-                <div className={styles.subhead}>
-                  <h3 className="text-large-bold">Row-level access</h3>
-                  <p className={`text-small-regular ${styles.weak}`}>
-                    Hub 360 is multi-tenant. Choose how rows are separated between workspaces.
-                  </p>
-                </div>
-                <div className={styles.options} role="radiogroup" aria-label="Row-level access">
-                  <OptionCard
-                    name="s04-isolation"
-                    checked={isolation === 'tenant'}
-                    onSelect={() => edit(setIsolation)('tenant')}
-                    tag="Recommended"
-                    label="Tenant isolation"
-                    description="Each workspace only sees its own rows. Best for most reports."
-                  />
-                  <OptionCard
-                    name="s04-isolation"
-                    checked={isolation === 'context'}
-                    onSelect={() => edit(setIsolation)('context')}
-                    label="Context column rules"
-                    description="Filter rows by a column, like region or sales rep, at query time."
-                  />
-                </div>
-                {isolation === 'context' && (
-                  <div className={styles.contextField}>
-                    <Dropdown
-                      label="Filter rows by"
-                      placeholder="Choose a column"
-                      options={CONTEXT_COLUMNS.map(c => ({ value: c, label: c }))}
-                      value={contextColumn || null}
-                      onChange={v => edit(setContextColumn)(v as string)}
-                    />
-                  </div>
-                )}
-                <SampleRows />
-              </>
-            )}
-            {step === 3 && <AccessStep access={access} onChange={setAccess} />}
-            {step === 4 && (
-              <ReviewStep
-                lines={[
-                  ['One row represents', grain.trim() || '—'],
-                  ['Record key', recordKey],
-                  ['Row-level access', isolation === 'tenant' ? 'Tenant isolation' : `Context column${contextColumn ? `: ${contextColumn}` : ''}`],
-                  ['Who can query it', access === 'workspace' ? 'Everyone in the workspace' : 'Admins only'],
-                ]}
-              />
-            )}
-            {step === 5 && <PublishStep published={published} onPublish={publish} />}
-
-            <div className={styles.footer}>
-              <Button size="medium" variant="outline" icon="arrow-left" onClick={() => navigate(flowPath('03'))}>
-                Back
-              </Button>
-              <span className={`text-small-regular ${styles.weak} ${styles.stepCount}`}>
-                Step {step + 1} of {steps.length}
-              </span>
-              <Button size="medium" variant="brand" icon="arrow-right" iconPosition="right" onClick={() => navigate(flowPath('05'))}>
-                Continue
-              </Button>
-            </div>
-          </section>
-
-          <div className={styles.aside}>
-            <section className={styles.card} aria-labelledby="s04-summary">
-              <h2 id="s04-summary" className={`text-large-bold ${styles.cardTitle}`}>
-                Model summary
-              </h2>
-              <SummaryList lines={summary} />
-            </section>
-
-            <section className={styles.card} aria-labelledby="s04-validation">
-              <div className={styles.cardHead}>
-                <h2 id="s04-validation" className={`text-large-bold ${styles.cardTitle}`}>
-                  Validation
-                </h2>
-                {checking ? (
-                  <Badge shape="pill" color="blue">
-                    Checking…
-                  </Badge>
-                ) : shownIssues === 0 ? (
-                  <Badge shape="pill" color="green">
-                    All clear
-                  </Badge>
-                ) : (
-                  <Badge shape="pill" color="amber">
-                    {issuesLabel(shownIssues)}
-                  </Badge>
-                )}
+            <div className={styles.main}>
+              <div className={`${styles.card} ${styles.steps}`}>
+                <StepList aria-label="Model steps" steps={steps.map((s, i) => ({ ...s, state: stateOf(i) }))} onSelect={setStep} />
               </div>
-              <ul className={styles.checks} aria-live="polite" aria-busy={checking || undefined}>
-                {results.map(c => (
-                  <li key={c.label} className={styles.check}>
-                    {checking ? (
-                      <Icon name="progress-activity" size={20} className={styles.spin} label="Checking" />
-                    ) : c.pass ? (
-                      <Icon name="check" size={20} color="var(--color-semantic-text-success)" label="Passed" />
-                    ) : (
-                      <Icon name="error" size={20} color="var(--color-semantic-text-error)" label="Failed" />
+
+              <section className={`${styles.card} ${styles.panel}`} aria-label={steps[step].title}>
+                {step === 0 && <SourceStep source={`${source.name} · ${source.engine}`} onChange={() => navigate(to('03'))} />}
+                {step === 1 && <FieldsStep kept={kept} onChange={edit(setKept)} recordKey={recordKey} />}
+                {step === DATA_RULES && (
+                  <>
+                    <StepHead title="Data rules" text="Tell Hub 360 what one row means and who is allowed to see which rows." />
+                    <div className={styles.fields}>
+                      <div className={styles.field}>
+                        <TextInput
+                          label="One row represents"
+                          placeholder="e.g. An order"
+                          aria-describedby="s04-grain-hint"
+                          value={grain}
+                          onChange={e => edit(setGrain)(e.target.value)}
+                        />
+                        <p id="s04-grain-hint" className={`text-small-regular ${styles.hint}`}>
+                          Used in labels like “1,445 orders”.
+                        </p>
+                      </div>
+                      <div className={styles.field}>
+                        <Dropdown
+                          label="Record key"
+                          options={columnOptions}
+                          value={recordKey}
+                          onChange={v => edit(setRecordKey)(v as string)}
+                        />
+                        <p className={`text-small-regular ${styles.hint}`}>Opens the matching detail view from any row.</p>
+                      </div>
+                    </div>
+
+                    <hr className={styles.divider} />
+
+                    <div className={styles.subhead}>
+                      <h3 className="text-large-bold">Row-level access</h3>
+                      <p className={`text-small-regular ${styles.weak}`}>
+                        Hub 360 is multi-tenant. Choose how rows are separated between workspaces.
+                      </p>
+                    </div>
+                    <div className={styles.options} role="radiogroup" aria-label="Row-level access">
+                      <OptionCard
+                        name="s04-isolation"
+                        checked={isolation === 'tenant'}
+                        onSelect={() => edit(setIsolation)('tenant')}
+                        tag="Recommended"
+                        label="Tenant isolation"
+                        description="Each workspace only sees its own rows. Best for most reports."
+                      />
+                      <OptionCard
+                        name="s04-isolation"
+                        checked={isolation === 'context'}
+                        onSelect={() => edit(setIsolation)('context')}
+                        label="Context column rules"
+                        description="Filter rows by a column, like region or sales rep, at query time."
+                      />
+                    </div>
+                    {isolation === 'context' && (
+                      <div className={styles.contextField}>
+                        <Dropdown
+                          label="Filter rows by"
+                          placeholder="Choose a column"
+                          options={CONTEXT_COLUMNS.map(c => ({ value: c, label: c }))}
+                          value={contextColumn || null}
+                          onChange={v => edit(setContextColumn)(v as string)}
+                        />
+                      </div>
                     )}
-                    <span className={styles.checkText}>
-                      <span className={`text-medium-regular ${styles.strong}`}>{c.label}</span>
-                      {!checking && !c.pass && c.hint && <span className={`text-small-regular ${styles.weak}`}>{c.hint}</span>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {!checking && shownIssues > 0 && (
-                <Message type="caution" title={`Fix ${issuesLabel(shownIssues)} to publish`} body="Publishing is blocked until every check passes." />
-              )}
-              <div>
-                <Button size="small" variant="text" icon="reset" onClick={() => setRuns(r => r + 1)} disabled={checking}>
-                  Re-run validation
-                </Button>
+                    <SampleRows />
+                  </>
+                )}
+                {step === 3 && <AccessStep access={access} onChange={setAccess} />}
+                {step === 4 && (
+                  <ReviewStep
+                    lines={[
+                      ['One row represents', grain.trim() || '—'],
+                      ['Record key', recordKey],
+                      [
+                        'Row-level access',
+                        isolation === 'tenant' ? 'Tenant isolation' : `Context column${contextColumn ? `: ${contextColumn}` : ''}`,
+                      ],
+                      ['Who can query it', access === 'workspace' ? 'Everyone in the workspace' : 'Admins only'],
+                    ]}
+                  />
+                )}
+                {step === 5 && <PublishStep published={published} onPublish={publish} />}
+
+                <div className={styles.footer}>
+                  <Button size="medium" variant="outline" icon="arrow-left" onClick={() => navigate(to('03'))}>
+                    Back
+                  </Button>
+                  <span className={`text-small-regular ${styles.weak} ${styles.stepCount}`}>
+                    Step {step + 1} of {steps.length}
+                  </span>
+                  <Button size="medium" variant="brand" icon="arrow-right" iconPosition="right" onClick={() => navigate(to('05'))}>
+                    Continue
+                  </Button>
+                </div>
+              </section>
+
+              <div className={styles.aside}>
+                <section className={styles.card} aria-labelledby="s04-summary">
+                  <h2 id="s04-summary" className={`text-large-bold ${styles.cardTitle}`}>
+                    Model summary
+                  </h2>
+                  <SummaryList lines={summary} />
+                </section>
+
+                <section className={styles.card} aria-labelledby="s04-validation">
+                  <div className={styles.cardHead}>
+                    <h2 id="s04-validation" className={`text-large-bold ${styles.cardTitle}`}>
+                      Validation
+                    </h2>
+                    {checking ? (
+                      <Badge shape="pill" color="blue">
+                        Checking…
+                      </Badge>
+                    ) : shownIssues === 0 ? (
+                      <Badge shape="pill" color="green">
+                        All clear
+                      </Badge>
+                    ) : (
+                      <Badge shape="pill" color="amber">
+                        {issuesLabel(shownIssues)}
+                      </Badge>
+                    )}
+                  </div>
+                  <ul className={styles.checks} aria-live="polite" aria-busy={checking || undefined}>
+                    {results.map(c => (
+                      <li key={c.label} className={styles.check}>
+                        {checking ? (
+                          <Icon name="progress-activity" size={20} className={styles.spin} label="Checking" />
+                        ) : c.pass ? (
+                          <Icon name="check" size={20} color="var(--color-semantic-text-success)" label="Passed" />
+                        ) : (
+                          <Icon name="error" size={20} color="var(--color-semantic-text-error)" label="Failed" />
+                        )}
+                        <span className={styles.checkText}>
+                          <span className={`text-medium-regular ${styles.strong}`}>{c.label}</span>
+                          {!checking && !c.pass && c.hint && <span className={`text-small-regular ${styles.weak}`}>{c.hint}</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  {!checking && shownIssues > 0 && (
+                    <Message
+                      type="caution"
+                      title={`Fix ${issuesLabel(shownIssues)} to publish`}
+                      body="Publishing is blocked until every check passes."
+                    />
+                  )}
+                  <div>
+                    <Button size="small" variant="text" icon="reset" onClick={() => setRuns(r => r + 1)} disabled={checking}>
+                      Re-run validation
+                    </Button>
+                  </div>
+                </section>
               </div>
-            </section>
-          </div>
-        </div>
+            </div>
+          </>
+        )}
       </Page>
     </QbFrame>
   );
@@ -401,7 +430,13 @@ function OptionCard({
           {tag}
         </Tag>
       )}
-      <RadioButton name={name} checked={checked} onChange={onSelect} label={<span className="text-medium-bold">{label}</span>} description={description} />
+      <RadioButton
+        name={name}
+        checked={checked}
+        onChange={onSelect}
+        label={<span className="text-medium-bold">{label}</span>}
+        description={description}
+      />
     </div>
   );
 }
@@ -422,14 +457,14 @@ function SampleRows() {
 
 /* ---------- Steps Figma doesn't detail (simple panels so the step list works) ---------- */
 
-function SourceStep({ onChange }: { onChange: () => void }) {
+function SourceStep({ source, onChange }: { source: string; onChange: () => void }) {
   return (
     <>
       <StepHead title="Source" text="The table this model reads from." />
       <SummaryList
         wide
         lines={[
-          ['Source', 'Solartopps (Test) · PostgreSQL'],
+          ['Source', source],
           ['Schema', table.schema],
           ['Table', table.name],
           ['Rows', ROWS],

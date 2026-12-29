@@ -1,0 +1,245 @@
+/*
+ * The Query Builder guide (prototype only). Dressed like hub360's Helper panel (AppShell .helper): Surfaces/Raised,
+ * a dashed Brand Orange edge that marks it as a prototype tool, 12px corners and the drop shadow. It starts at the
+ * top left, over the Tier 1 and Tier 2 menus (251px together) and no wider than them, so it covers none of the page;
+ * its top stays put as its content changes from step to step. Once dragged it stays where it was put (inline left / top).
+ */
+.guide {
+  position: fixed;
+  left: var(--space-8);
+  top: calc(var(--space-128) + var(--space-16)); /* level with the menus, under the tab bar and header */
+  z-index: 900; /* over the page, its side panels (21) and the Helper (20); under toasts (1000); no token */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  width: 240px; /* inside the Tier 1 + Tier 2 menus' 251px, clear of the page; layout width, no token */
+  max-height: calc(100vh - var(--space-128) - var(--space-16) - var(--space-56)); /* clear of the 42px footer */
+  box-sizing: border-box;
+  padding: var(--space-8) var(--space-4) var(--space-12) var(--space-12);
+  border: var(--stroke-width-1) dashed var(--color-brand-orange-stroke-strong);
+  border-radius: var(--radius-12);
+  background: var(--color-surfaces-raised);
+  box-shadow: var(--shadow-drop);
+  color: var(--color-gray-text-strong);
+  font-family: var(--font-family-inter);
+}
+.guide[data-placed] {
+  max-height: calc(100vh - var(--space-16));
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-left: calc(-1 * var(--space-8));
+  padding-left: var(--space-4);
+  border-radius: var(--radius-8);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.head:active {
+  cursor: grabbing;
+}
+.grip {
+  flex: none;
+  color: var(--color-gray-text-weak);
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.note {
+  margin: calc(-1 * var(--space-12)) 0 0;
+  /* 20% text, as the Helper's "Not part of the design." */
+  color: var(--color-gray-text-disabled);
+}
+
+/* Everything between the header and Start over scrolls when the window is short */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: var(--space-8);
+}
+
+/* The step you're on */
+.current {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border-radius: var(--radius-8);
+  background: var(--color-brand-teal-fill-weaker);
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  color: var(--color-gray-text-strong);
+}
+.doneIcon {
+  color: var(--color-brand-teal-text-strong);
+}
+.hint {
+  margin: 0;
+  color: var(--color-gray-text-strong);
+}
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+.finished {
+  color: var(--color-brand-teal-text-strong);
+}
+
+/* A titled group: Steps, Fill in this page, Try a state */
+.section {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-8);
+}
+.section > label {
+  align-self: flex-start;
+}
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+.sectionTitle {
+  margin: 0;
+  color: var(--color-gray-text-weak);
+  text-transform: uppercase;
+  letter-spacing: 0.04em; /* small caps label, as the Helper's group titles; no letter-spacing token */
+}
+.count {
+  color: var(--color-gray-text-weak);
+}
+
+/* Fill-in labels can be long ("Sample connection with a wrong password"): in this narrow card they wrap, left-aligned,
+   instead of running past the edge (Volt Button keeps its label on one line) */
+.fill > button {
+  justify-content: flex-start;
+  text-align: left;
+}
+.fill > button > span {
+  white-space: normal;
+}
+
+/* The checklist */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  padding: var(--space-4) var(--space-8);
+  border: 0;
+  border-radius: var(--radius-8);
+  background: transparent;
+  color: var(--color-gray-text-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.step:hover {
+  background: var(--color-gray-fill-hover);
+}
+.step:active {
+  background: var(--color-gray-fill-press);
+}
+.step:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--stroke-width-2) var(--color-brand-teal-stroke-strong);
+}
+.step[aria-current='step'] {
+  background: var(--color-brand-teal-fill-weaker);
+}
+.step[aria-current='step'] > span:last-child {
+  font-weight: 700; /* Small/Bold's weight, so the label keeps its size */
+}
+.step[data-done] > span:last-child {
+  color: var(--color-gray-text-weak);
+}
+
+/* The step's number in a ring, or a teal tick once it's done */
+.marker {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-20);
+  height: var(--space-20);
+  border-radius: var(--radius-40);
+  box-shadow: inset 0 0 0 var(--stroke-width-1) var(--color-gray-stroke-weak);
+  color: var(--color-gray-text-weak);
+}
+.step[data-done] .marker {
+  background: var(--color-brand-teal-fill-strong);
+  box-shadow: none;
+  /* white on a brand fill: no semantic token (design-system.md, usage rule 2) */
+  color: var(--color-foundation-solid-white);
+}
+.step[data-done] .marker svg {
+  width: var(--space-16);
+  height: var(--space-16);
+}
+
+.foot {
+  display: flex;
+  padding-top: var(--space-8);
+  box-shadow: inset 0 var(--stroke-width-1) 0 var(--color-gray-stroke-disabled);
+}
+
+/* Closed: a small tab on the left edge, halfway down, brings the card back */
+.tab {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  z-index: 900; /* as the card; no token */
+  display: flex;
+  align-items: center;
+  padding: var(--space-8) var(--space-4);
+  border: var(--stroke-width-1) dashed var(--color-brand-orange-stroke-strong);
+  border-left: 0;
+  border-radius: 0 var(--radius-8) var(--radius-8) 0;
+  background: var(--color-surfaces-raised);
+  box-shadow: var(--shadow-drop);
+  color: var(--color-gray-text-strong);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background-color 150ms ease;
+}
+.tab:hover {
+  background: var(--color-gray-fill-hover);
+}
+.tab:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--shadow-drop),
+    inset 0 0 0 var(--stroke-width-2) var(--color-brand-teal-stroke-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step,
+  .tab {
+    transition: none;
+  }
+}
