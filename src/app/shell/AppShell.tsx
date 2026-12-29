@@ -334,7 +334,14 @@ export function AppShell() {
         version={`Version: ${APP_VERSION}`}
         links={LEGAL_LINKS}
       />
-      <PrototypeHelperPanel open={helper.open} available={helper.available} onClose={closeHelper} setTarget={helper.setTarget} />
+      <PrototypeHelperPanel
+        open={helper.open}
+        available={helper.available}
+        dialog={helper.dialog}
+        onClose={closeHelper}
+        onToggle={() => setHelperOpen(o => !o)}
+        setTarget={helper.setTarget}
+      />
       <AllTabsModal
         open={allTabsOpen}
         tabs={tabs}

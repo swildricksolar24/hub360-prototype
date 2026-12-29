@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../../../components/Button/Button';
 import { HelperToggle, PrototypeHelper } from '../../../shell/PrototypeHelper';
 import { NEW_TAB_STATE } from '../../../shell/navigation';
+import { DataSourceShortcuts, NewQueryDatabaseShortcuts } from './data-sources/DatabaseShortcuts';
 import { DATA_SOURCES_PATH, flow, NEW_QUERY_PATH, newQueryFlow, newQueryStepAt } from './flow';
 import { QueryGuide, switchesAt } from './guide/QueryGuide';
 import { CONNECTION_FAILS, PAGE_LOADING, RunProvider, useDoneSteps, type RunKind } from './prototype/run';
@@ -91,8 +92,8 @@ const WALKTHROUGH_SWITCHES: Record<string, { flag: string; label: string }[]> = 
 const DATA_SOURCES_SWITCHES = [{ flag: CONNECTION_FAILS, label: 'Connection fails' }];
 
 /**
- * The walkthrough's prototype tools in hub360's Helper panel (life preserver icon in the tab bar): previous / next
- * screen, a jump to any of the eight flow screens, the sample fill-ins the current screen offers (forms start blank),
+ * The walkthrough's prototype tools in hub360's Helper panel (life preserver icon in the tab bar): shortcuts that add a
+ * sample database, previous / next screen, a jump to any of the eight flow screens, the sample fill-ins the current screen offers (forms start blank),
  * the screen's switches and a reset of the flow's data.
  */
 function FlowHelper() {
@@ -107,6 +108,7 @@ function FlowHelper() {
 
   return (
     <>
+      <DataSourceShortcuts />
       <PrototypeHelper title="Query Builder flow">
         {/* New Query also opens from here, in its own tab, as its Tier 2 page does */}
         <Button size="medium" variant="outline" icon="plus" onClick={() => navigate(NEW_QUERY_PATH, NEW_TAB_STATE)}>
@@ -166,7 +168,7 @@ function FlowHelper() {
 }
 
 /**
- * New Query in hub360's Helper panel: the same steps, fill-ins and switches as the floating guide, for when the guide
+ * New Query in hub360's Helper panel: shortcuts that pick a sample database, then the same steps, fill-ins and switches as the floating guide, for when the guide
  * is closed, and Start over.
  */
 function NewQueryHelper() {
@@ -180,6 +182,7 @@ function NewQueryHelper() {
 
   return (
     <>
+      <NewQueryDatabaseShortcuts />
       <PrototypeHelper title="New query steps">
         {newQueryFlow.map((s, i) => (
           <Button
@@ -225,7 +228,7 @@ function FillInsAndSwitches({
   return (
     <>
       {fillIns.length > 0 && (
-        <PrototypeHelper title="Fill in">
+        <PrototypeHelper title="Fill in" firstInDialog>
           {fillIns.map(f => (
             <Button key={f.label} size="medium" variant="outline" icon="edit" onClick={f.apply}>
               {f.label}

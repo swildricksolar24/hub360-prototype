@@ -16,6 +16,7 @@ import {
   failedCheck,
   reportingSchema,
   reportingWarehouse,
+  sampleConnection,
   schemaChoices,
   useConnectionTest,
   type Connection,
@@ -117,6 +118,15 @@ export function AddConnectionModal({ editing, autoTest = false, onClose, onSaved
         apply: () => {
           reset();
           setConn(reportingWarehouse);
+          setShowErrors(false);
+          setDraftError(false);
+        },
+      },
+      {
+        label: 'Sample connection (Solarsoft dev)',
+        apply: () => {
+          reset();
+          setConn(sampleConnection);
           setShowErrors(false);
           setDraftError(false);
         },

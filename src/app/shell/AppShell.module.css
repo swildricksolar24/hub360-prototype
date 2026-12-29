@@ -210,7 +210,8 @@
 /*
  * Helper panel (PrototypeHelper.tsx; a prototype tool, not in Figma): opened from the tab bar's life preserver icon, it hangs 4px under
  * the tab bar at the top right, below the icon. A raised card with the drop shadow; the dashed Brand Orange Stroke/Strong
- * outline marks it as a prototype tool rather than product UI. Over the page and header; dialogs (the top layer) and toasts stay above it.
+ * outline marks it as a prototype tool rather than product UI. Over the page and header, under toasts. While a dialog is open it
+ * sits in the dialog, over its panel.
  */
 .helper {
   position: fixed;
@@ -234,6 +235,14 @@
 }
 .helper[hidden] {
   display: none;
+}
+/* With a dialog open: the icon, right over the tab bar's (placed inline), and what fills in its form comes first */
+.helperDialogIcon {
+  position: fixed;
+  z-index: 20; /* as the panel */
+}
+.helper[data-in-dialog] .helperGroup[data-first-in-dialog] {
+  order: -1;
 }
 .helperHead {
   display: flex;
@@ -279,6 +288,10 @@
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-8);
+}
+/* Long labels wrap rather than scroll the panel sideways */
+.helperGroup button span {
+  white-space: normal;
 }
 .helperGroup > label {
   align-self: flex-start;

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AppModal } from '../../../../components/AppModal';
 import { RecordPage } from '../../../../components/RecordPage';
 import { Badge } from '../../../../../components/Badge/Badge';
@@ -10,12 +10,15 @@ import { IconButton } from '../../../../../components/IconButton/IconButton';
 import { SearchInput } from '../../../../../components/SearchBar/SearchBar';
 import { TwoLineCell } from '../../../../../components/TwoLineCell/TwoLineCell';
 import { flowPath } from '../flow';
-import { useFillIns } from '../prototype/store';
+import { useFillIns, type FillIn } from '../prototype/store';
 import { showToast } from '../prototype/toast';
 import { AddConnectionModal } from './AddConnectionModal';
 import { ConnectionDetail } from './ConnectionDetail';
+import type { DataSourcesState } from './DatabaseShortcuts';
 import { connectedSources, sourceLine, useDataSources, useSetModelingSource, type DataSource } from './sources';
 import styles from './DataSources.module.css';
+
+const NO_FILL_INS: FillIn[] = [];
 
 type Dialog = { editing: DataSource | null; autoTest: boolean };
 
@@ -46,9 +49,20 @@ export default function DataSourcesPage() {
     () => [{ label: 'Add the connected databases (Solartopps, HRMS)', apply: () => saveAll(connectedSources()) }],
     [saveAll],
   );
-  useFillIns('ds-page', fillIns);
+  useFillIns('ds-page', dialog ? NO_FILL_INS : fillIns); // the dialog has its own
 
   const add = () => setDialog({ editing: null, autoTest: false });
+
+  // The Helper's "Add a database" shortcuts (DatabaseShortcuts.tsx) reach the page through the router's state: open the
+  // form, or close it and clear the filter so the new connection shows. It's then cleared, so a reload doesn't do it again.
+  const { pathname, state } = useLocation();
+  const request = (state as DataSourcesState)?.addDatabase;
+  useEffect(() => {
+    if (!request) return;
+    setDialog(request === 'form' ? { editing: null, autoTest: false } : null);
+    setFilter('');
+    navigate(pathname, { replace: true, state: null });
+  }, [request, pathname, navigate]);
 
   const saved = (source: DataSource, how: 'tested' | 'draft') => {
     setDialog(null);

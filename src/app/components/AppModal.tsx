@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '../../components/Button/Button';
 import { Modal } from '../../components/Modal/Modal';
+import { HelperInDialog } from '../shell/PrototypeHelper';
 import styles from './AppModal.module.css';
 
 export type AppModalAction = {
@@ -99,7 +100,13 @@ export function AppModal({ onClose, primaryAction, secondaryAction, startAction,
 
   return (
     <Modal {...rest} variant="sectioned" width={width ?? 800} onClose={onClose} footerStart={start} actions={actions}>
-      {children && scrollable ? <div className={styles.scrollBody}>{children}</div> : children}
+      {children && (
+        <>
+          {scrollable ? <div className={styles.scrollBody}>{children}</div> : children}
+          {/* The page's Helper stays usable while the dialog is open (not over a blocking one) */}
+          {onClose && <HelperInDialog />}
+        </>
+      )}
     </Modal>
   );
 }
