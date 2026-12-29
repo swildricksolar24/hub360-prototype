@@ -128,71 +128,6 @@
   gap: var(--space-8);
 }
 
-.checks {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-16);
-}
-.checkList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.check {
-  --check-fg: var(--color-gray-fill-weak);
-
-  display: flex;
-  align-items: center;
-  gap: var(--space-10);
-  min-width: 0;
-}
-.check[data-state='pending'] .checkIcon {
-  /* An empty ring for a check that hasn't run */
-  border-radius: var(--radius-80);
-  box-shadow: inset 0 0 0 var(--stroke-width-2) var(--color-gray-stroke-weaker);
-}
-.check[data-state='running'] {
-  --check-fg: var(--color-brand-teal-text-strong);
-}
-.check[data-state='passed'] {
-  --check-fg: var(--color-semantic-text-success);
-}
-.check[data-state='warning'] {
-  --check-fg: var(--color-semantic-text-warning);
-}
-.check[data-state='failed'] {
-  --check-fg: var(--color-semantic-text-error);
-}
-.checkIcon {
-  display: inline-flex;
-  flex: none;
-  color: var(--check-fg);
-}
-.check[data-state='running'] .checkIcon {
-  animation: s02-spin 1s linear infinite;
-}
-.checkLabel {
-  flex: 1;
-  min-width: 0;
-}
-.checkDetail {
-  color: var(--color-gray-text-weak);
-  text-align: right;
-}
-.check[data-state='warning'] .checkDetail,
-.check[data-state='failed'] .checkDetail {
-  color: var(--check-fg);
-}
-
-@keyframes s02-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* ---------- Already connected ---------- */
 .sources {
   display: flex;
@@ -231,9 +166,6 @@
   .tile,
   .source {
     transition: none;
-  }
-  .check[data-state='running'] .checkIcon {
-    animation: none;
   }
 }
 

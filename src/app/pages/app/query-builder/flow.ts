@@ -12,6 +12,9 @@ export const flow: FlowStep[] = [
   { code: '08', title: 'Order detail drawer', path: '/app/query-builder/orders/2241', node: '19:2146' },
 ];
 
+/** Query Builder › Data Sources (Figma "Volt redesign · Data Sources", 38:3456): the walkthrough's list of connections, not one of the eight frames */
+export const DATA_SOURCES_PATH = '/app/query-builder/data-sources';
+
 export function flowPath(code: string) {
   return flow.find((s) => s.code === code)!.path;
 }

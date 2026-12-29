@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, type ReactNode } from 'react';
-import { flowPath, newQueryFlow, NEW_CONNECTION_PATH, NEW_QUERY_PATH, type GuideStepId } from '../flow';
+import { DATA_SOURCES_PATH, flowPath, newQueryFlow, NEW_CONNECTION_PATH, NEW_QUERY_PATH, type GuideStepId } from '../flow';
 import { connectionDetail, existingConnections } from '../data/connections';
 import { useFlowState, useStore } from './store';
 
@@ -32,8 +32,8 @@ export function useRun() {
     (code: string, id?: string) => {
       if (code === '08') return fresh ? `${NEW_QUERY_PATH}/report/${id ?? '1'}` : `/app/query-builder/orders/${id ?? '2241'}`;
       if (fresh) return pathByCode[code];
-      // The walkthrough has no "Choose a database"; it starts on 02
-      return flowPath(code === '00' ? '02' : code);
+      // The walkthrough has no "Choose a database": its Data Sources page lists the connections instead
+      return code === '00' ? DATA_SOURCES_PATH : flowPath(code);
     },
     [fresh],
   );
@@ -79,6 +79,10 @@ export function reportPathFor(name: string) {
 export const CONNECTION_FAILS = 'query-builder.connectionFails';
 export const PAGE_LOADING = 'query-builder.loading';
 
+/** Walkthrough: the connection Data Sources' Go to Data Models opened Pick a table for (data-sources/sources.ts) */
+export const MODELING_KEY = 'ds.modeling';
+type ModelingSource = { name: string; engine: string; schemas: string[] };
+
 type SavedConnection = { name?: string; type?: string | null; schemas?: string[] };
 
 /** New Query: the existing connection picked on "Choose a database" (its id), or null for the user's own from 02 */
@@ -97,6 +101,8 @@ export function useChooseSource() {
     (existingId: string | null) => {
       patch(EXISTING_KEY, () => existingId);
       if (existingId === null) patch(OWN_KEY, () => true);
+      // Connecting on 02 replaces a connection picked on the Data Sources page
+      patch(MODELING_KEY, () => null);
       markDone('connect');
     },
     [patch, markDone],
@@ -134,8 +140,13 @@ export function useSource() {
   const { fresh } = useRun();
   const [conn] = useFlowState<SavedConnection>('02.connection', {});
   const [existingId] = useFlowState<string | null>(EXISTING_KEY, null);
+  const [modeling] = useFlowState<ModelingSource | null>(MODELING_KEY, null);
   const done = useDoneSteps();
-  if (!fresh) return { name: 'Solartopps (Test)', engine: 'PostgreSQL', schemas: null, connected: true };
+  if (!fresh) {
+    // The walkthrough reads Figma's Solartopps (Test), unless Data Sources' Go to Data Models picked another connection
+    if (modeling) return { ...modeling, connected: true };
+    return { name: 'Solartopps (Test)', engine: 'PostgreSQL', schemas: null, connected: true };
+  }
   const existing = existingConnections.find(c => c.id === existingId);
   if (existing) return { name: existing.name, engine: existing.engine, schemas: existing.schemas, connected: done.includes('connect') };
   return {

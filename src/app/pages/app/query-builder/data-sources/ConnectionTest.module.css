@@ -1,0 +1,132 @@
+/* The connection test's checks (02's Connection test card and the Add database connection dialog). */
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+.checkList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.strong {
+  color: var(--color-gray-text-strong);
+}
+.check {
+  --check-fg: var(--color-gray-fill-weak);
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  min-width: 0;
+}
+.check[data-state='pending'] .checkIcon {
+  /* An empty ring for a check that hasn't run */
+  border-radius: var(--radius-80);
+  box-shadow: inset 0 0 0 var(--stroke-width-2) var(--color-gray-stroke-weaker);
+}
+.check[data-state='running'] {
+  --check-fg: var(--color-brand-teal-text-strong);
+}
+.check[data-state='passed'] {
+  --check-fg: var(--color-semantic-text-success);
+}
+.check[data-state='warning'] {
+  --check-fg: var(--color-semantic-text-warning);
+}
+.check[data-state='failed'] {
+  --check-fg: var(--color-semantic-text-error);
+}
+.checkIcon {
+  display: inline-flex;
+  flex: none;
+  color: var(--check-fg);
+}
+.check[data-state='running'] .checkIcon {
+  animation: check-spin 1s linear infinite;
+}
+.checkLabel {
+  flex: 1;
+  min-width: 0;
+}
+.checkDetail {
+  color: var(--color-gray-text-weak);
+  text-align: right;
+}
+.check[data-state='warning'] .checkDetail,
+.check[data-state='failed'] .checkDetail {
+  color: var(--check-fg);
+}
+
+/*
+ * ---------- Tiles (Figma "Test Check", 49:2513): Surfaces/Overlay, 12px corners, 8 / 16px padding, 16px gaps; the
+ * dialog stacks them 24px apart. The icon sits on a 24px Gray Fill/Weaker square (empty while not run). ----------
+ */
+.checks:has(.checkList[data-tiles]) {
+  gap: var(--space-24);
+}
+.checkList[data-tiles] {
+  gap: var(--space-24);
+}
+.checkList[data-tiles] .checkIcon {
+  align-items: center;
+  justify-content: center;
+  width: var(--space-24);
+  height: var(--space-24);
+  border-radius: var(--radius-4);
+  background: var(--color-gray-fill-weaker);
+  box-shadow: none;
+  color: var(--color-gray-text-strong);
+}
+/* On a tile only the icon turns, not its square */
+.checkList[data-tiles] .check[data-state='running'] .checkIcon {
+  animation: none;
+}
+.checkList[data-tiles] .check[data-state='running'] .checkIcon > * {
+  animation: check-spin 1s linear infinite;
+}
+.checkList[data-tiles] .check[data-state='failed'] .checkIcon {
+  color: var(--color-semantic-text-error);
+}
+.checkList[data-tiles] .check[data-state='warning'] .checkIcon {
+  color: var(--color-semantic-text-warning);
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.checkList[data-tiles] .check {
+  gap: var(--space-16);
+  padding: var(--space-8) var(--space-16);
+  border-radius: var(--radius-12);
+  background: var(--color-surfaces-overlay);
+}
+.checkText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.checkText .checkDetail {
+  text-align: left;
+}
+
+@keyframes check-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .check[data-state='running'] .checkIcon,
+  .checkList[data-tiles] .check[data-state='running'] .checkIcon > * {
+    animation: none;
+  }
+}

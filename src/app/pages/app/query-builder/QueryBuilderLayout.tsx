@@ -2,7 +2,8 @@ import { Fragment, Suspense, useLayoutEffect } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../../../components/Button/Button';
 import { HelperToggle, PrototypeHelper } from '../../../shell/PrototypeHelper';
-import { flow, newQueryFlow, newQueryStepAt } from './flow';
+import { NEW_TAB_STATE } from '../../../shell/navigation';
+import { DATA_SOURCES_PATH, flow, NEW_QUERY_PATH, newQueryFlow, newQueryStepAt } from './flow';
 import { QueryGuide, switchesAt } from './guide/QueryGuide';
 import { CONNECTION_FAILS, PAGE_LOADING, RunProvider, useDoneSteps, type RunKind } from './prototype/run';
 import {
@@ -86,6 +87,9 @@ const WALKTHROUGH_SWITCHES: Record<string, { flag: string; label: string }[]> = 
   '07': [{ flag: PAGE_LOADING, label: 'Page loading' }],
 };
 
+/** The Data Sources page's switch: a test that fails (Add database connection). The page starts empty, as Figma does. */
+const DATA_SOURCES_SWITCHES = [{ flag: CONNECTION_FAILS, label: 'Connection fails' }];
+
 /**
  * The walkthrough's prototype tools in hub360's Helper panel (life preserver icon in the tab bar): previous / next
  * screen, a jump to any of the eight flow screens, the sample fill-ins the current screen offers (forms start blank),
@@ -98,11 +102,25 @@ function FlowHelper() {
   const reset = useResetPrototype();
   const current = stepAt(pathname);
   const index = current ? flow.indexOf(current) : -1;
-  const switches = current ? (WALKTHROUGH_SWITCHES[current.code] ?? []) : [];
+  const onDataSources = pathname === DATA_SOURCES_PATH;
+  const switches = onDataSources ? DATA_SOURCES_SWITCHES : current ? (WALKTHROUGH_SWITCHES[current.code] ?? []) : [];
 
   return (
     <>
       <PrototypeHelper title="Query Builder flow">
+        {/* New Query isn't in Tier 2 (the Figma menu has no such page), so it opens from here, in its own tab */}
+        <Button size="medium" variant="outline" icon="plus" onClick={() => navigate(NEW_QUERY_PATH, NEW_TAB_STATE)}>
+          New Query
+        </Button>
+        {/* The Data Sources page (Figma "Volt redesign · Data Sources"), ahead of the eight Figma frames */}
+        <Button
+          size="medium"
+          variant={onDataSources ? 'brand' : 'text'}
+          aria-current={onDataSources ? 'page' : undefined}
+          onClick={() => navigate(DATA_SOURCES_PATH)}
+        >
+          Data Sources
+        </Button>
         {flow.map(s => (
           <Button
             key={s.code}
@@ -137,7 +155,7 @@ function FlowHelper() {
           onClick={() => {
             reset();
             showToast('Prototype data reset');
-            navigate(flow[0].path);
+            navigate(DATA_SOURCES_PATH);
           }}
         >
           Reset Query Builder Data

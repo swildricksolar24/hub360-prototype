@@ -152,6 +152,10 @@ export type RecordPageProps = {
   actions?: ReactNode;
   /** Sub menu buttons; each one shows its section below the header. */
   sections: RecordSection[];
+  /** Hides the Sub Menu (Figma Tier 3 `Sub Menu` off), for a page with a single section. */
+  hideSubMenu?: boolean;
+  /** Hides the back button, for a section's own page rather than one opened from somewhere (Figma Tier 3 with no Back). */
+  hideBack?: boolean;
   /** Section shown first; defaults to the first one. */
   defaultSection?: string;
   /** Controlled section, for pages that switch sections themselves (e.g. a link to another section). */
@@ -186,6 +190,8 @@ export function RecordPage({
   meta,
   actions = <RecordActions />,
   sections,
+  hideSubMenu,
+  hideBack,
   defaultSection,
   section: sectionProp,
   onSectionChange,
@@ -304,7 +310,7 @@ export function RecordPage({
           title={title}
           icon={icon}
           onViewPhoto={onViewPhoto}
-          onBack={back}
+          onBack={hideBack ? undefined : back}
           homeHref={homeHref}
           breadcrumb={breadcrumb.map(({ label, to }) =>
             to ? { label, href: `${base}${to}`, onClick: (e: MouseEvent<HTMLAnchorElement>) => go(e, to) } : { label },
@@ -313,7 +319,7 @@ export function RecordPage({
           labels={labels}
           actions={actions}
           meta={meta}
-          items={sections.map(({ id, label }) => ({ id, label }))}
+          items={hideSubMenu ? undefined : sections.map(({ id, label }) => ({ id, label }))}
           value={section?.id}
           onChange={setSectionId}
           jumpLinks={jumpRow}

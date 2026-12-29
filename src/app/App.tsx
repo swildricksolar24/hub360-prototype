@@ -26,6 +26,7 @@ import { DEFAULT_SECTION } from './shell/navigation';
 const AddTheOrdersMenu = lazy(() => import('./pages/app/query-builder/screens/01-add-the-orders-menu'));
 const ChooseADatabase = lazy(() => import('./pages/app/query-builder/screens/00-choose-a-database'));
 const ConnectADatabase = lazy(() => import('./pages/app/query-builder/screens/02-connect-a-database'));
+const DataSources = lazy(() => import('./pages/app/query-builder/data-sources/DataSourcesPage'));
 const PickATable = lazy(() => import('./pages/app/query-builder/screens/03-pick-a-table'));
 const SetDataRules = lazy(() => import('./pages/app/query-builder/screens/04-set-data-rules'));
 const BuildTheQuery = lazy(() => import('./pages/app/query-builder/screens/05-build-the-query'));
@@ -84,7 +85,7 @@ export function App() {
             {/* Query Builder flow (Figma DB 11:768): screens 01–08, sharing their prototype data and Helper group */}
             <Route element={<QueryBuilderLayout key="walkthrough" run="walkthrough" />}>
               <Route path="query-builder/navigation" element={<AddTheOrdersMenu />} />
-              <Route path="query-builder/data-sources" element={<Navigate to="new" replace />} />
+              <Route path="query-builder/data-sources" element={<DataSources />} />
               <Route path="query-builder/data-sources/new" element={<ConnectADatabase />} />
               <Route path="query-builder/data-sources/solartopps" element={<PickATable />} />
               <Route path="query-builder/data-models" element={<Navigate to="order-list" replace />} />
