@@ -63,7 +63,8 @@
 
 /*
  * ---------- Tiles (Figma "Test Check", 49:2513): Surfaces/Overlay, 12px corners, 8 / 16px padding, 16px gaps; the
- * dialog stacks them 24px apart. The icon sits on a 24px Gray Fill/Weaker square (empty while not run). ----------
+ * dialog stacks them 24px apart. Figma's gray square behind the icon is left out; a check that hasn't run has the
+ * compact list's empty ring. ----------
  */
 .checks:has(.checkList[data-tiles]) {
   gap: var(--space-24);
@@ -72,35 +73,13 @@
   gap: var(--space-24);
 }
 .checkList[data-tiles] .checkIcon {
-  align-items: center;
-  justify-content: center;
-  width: var(--space-24);
-  height: var(--space-24);
-  border-radius: var(--radius-4);
-  background: var(--color-gray-fill-weaker);
-  box-shadow: none;
   color: var(--color-gray-text-strong);
-}
-/* On a tile only the icon turns, not its square */
-.checkList[data-tiles] .check[data-state='running'] .checkIcon {
-  animation: none;
-}
-.checkList[data-tiles] .check[data-state='running'] .checkIcon > * {
-  animation: check-spin 1s linear infinite;
 }
 .checkList[data-tiles] .check[data-state='failed'] .checkIcon {
   color: var(--color-semantic-text-error);
 }
 .checkList[data-tiles] .check[data-state='warning'] .checkIcon {
   color: var(--color-semantic-text-warning);
-}
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 .checkList[data-tiles] .check {
   gap: var(--space-16);
@@ -125,8 +104,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .check[data-state='running'] .checkIcon,
-  .checkList[data-tiles] .check[data-state='running'] .checkIcon > * {
+  .check[data-state='running'] .checkIcon {
     animation: none;
   }
 }

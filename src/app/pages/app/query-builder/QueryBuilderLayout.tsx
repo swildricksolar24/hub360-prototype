@@ -5,6 +5,7 @@ import { HelperToggle, PrototypeHelper } from '../../../shell/PrototypeHelper';
 import { NEW_TAB_STATE } from '../../../shell/navigation';
 import { DataSourceShortcuts, NewQueryDatabaseShortcuts } from './data-sources/DatabaseShortcuts';
 import { DATA_SOURCES_PATH, flow, NEW_QUERY_PATH, newQueryFlow, newQueryStepAt } from './flow';
+import { useShowSampleScreens } from './frame/NeedsDatabase';
 import { QueryGuide, switchesAt } from './guide/QueryGuide';
 import { CONNECTION_FAILS, PAGE_LOADING, RunProvider, useDoneSteps, type RunKind } from './prototype/run';
 import {
@@ -43,7 +44,7 @@ export function QueryBuilderLayout({ run = 'walkthrough' }: { run?: RunKind }) {
  * The page a path shows, for scrolling: 06 is 05 with its panel open and 08 is 07 with a record open, so moving between
  * them keeps the page where it was.
  */
-const pageOf = (pathname: string) => pathname.replace(/\/(orders|report)\/[^/]+$/, '/$1').replace(/\/(query\/)?publish$/, '/query');
+const pageOf = (pathname: string) => pathname.replace(/\/(reports\/[^/]+|orders|report)\/[^/]+$/, '/$1').replace(/\/(query\/)?publish$/, '/query');
 
 /**
  * The current screen, started over (its local state too) whenever the run's data is reset. A new screen opens at the
@@ -75,8 +76,10 @@ export function NewQueryStart() {
   return <Navigate to={!next || next.id === 'record' ? report.path : next.path} replace />;
 }
 
-/** Which flow step a path shows (08 is any order record). */
+/** Which flow step a path shows (08 is any order record; a report opened from Reports is 07 too). */
 function stepAt(pathname: string) {
+  const report = pathname.match(/^\/app\/query-builder\/reports\/[^/]+(\/.+)?$/);
+  if (report) return flow.find(s => s.code === (report[1] ? '08' : '07'));
   return flow.find(s => s.path === pathname || (s.code === '08' && /^\/app\/query-builder\/orders\/.+/.test(pathname)));
 }
 
@@ -101,6 +104,12 @@ function FlowHelper() {
   const { pathname } = useLocation();
   const fillIns = useRegisteredFillIns();
   const reset = useResetPrototype();
+  const showSamples = useShowSampleScreens();
+  // Figma's frames, sample data and all, whether or not a database is connected
+  const openScreen = (path: string) => {
+    showSamples();
+    navigate(path);
+  };
   const current = stepAt(pathname);
   const index = current ? flow.indexOf(current) : -1;
   const onDataSources = pathname === DATA_SOURCES_PATH;
@@ -129,12 +138,12 @@ function FlowHelper() {
             size="medium"
             variant={s === current ? 'brand' : 'text'}
             aria-current={s === current ? 'page' : undefined}
-            onClick={() => navigate(s.path)}
+            onClick={() => openScreen(s.path)}
           >
             {`${s.code} · ${s.title}`}
           </Button>
         ))}
-        <Button size="medium" variant="outline" icon="arrow-left" disabled={index <= 0} onClick={() => navigate(flow[index - 1].path)}>
+        <Button size="medium" variant="outline" icon="arrow-left" disabled={index <= 0} onClick={() => openScreen(flow[index - 1].path)}>
           Previous Screen
         </Button>
         <Button
@@ -143,7 +152,7 @@ function FlowHelper() {
           icon="arrow-right"
           iconPosition="right"
           disabled={index < 0 || index >= flow.length - 1}
-          onClick={() => navigate(flow[index + 1].path)}
+          onClick={() => openScreen(flow[index + 1].path)}
         >
           Next Screen
         </Button>

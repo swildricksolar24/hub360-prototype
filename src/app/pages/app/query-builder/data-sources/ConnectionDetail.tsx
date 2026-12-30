@@ -3,12 +3,10 @@ import { Badge } from '../../../../../components/Badge/Badge';
 import { Button } from '../../../../../components/Button/Button';
 import { DataTable, type DataColumn } from '../../../../../components/DataTable/DataTable';
 import type { DataSort } from '../../../../../components/DataHeader/DataHeader';
-import { IconButton } from '../../../../../components/IconButton/IconButton';
 import { Message } from '../../../../../components/Message/Message';
 import { TwoLineCell } from '../../../../../components/TwoLineCell/TwoLineCell';
-import { RowMenu } from '../../inventory/record/RowMenu';
 import { encryptionLabel, engineName, tablesIn } from './connectionTest';
-import type { DataSource } from './sources';
+import { statusBadge, type DataSource } from './sources';
 import styles from './DataSources.module.css';
 
 // Figma: three equal columns, each with sort icons
@@ -21,7 +19,8 @@ const columns: DataColumn[] = [
 /**
  * The selected connection on the Data Sources page (Figma local component "Connection Detail", 51:3211): its name,
  * status and engine / host line with its actions, its facts, the allowed schemas and, once it's healthy, the next
- * step. A draft adds a "Not tested yet" notice and swaps the actions for Edit and Test connection.
+ * step. A draft ends with a "Not tested yet" notice and swaps Test again and Edit for Edit and Test connection. One that no longer
+ * connects says why and makes Edit the main action (not in Figma).
  */
 /** The schemas as table rows, in the order picked or sorted by name or table count (Access is the same for every row) */
 function sortSchemas(schemas: string[], sort: DataSort | undefined) {
@@ -45,9 +44,14 @@ export function ConnectionDetail({
   onRemove: () => void;
   onModel: () => void;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [sort, setSort] = useState<DataSort>();
   const healthy = source.status === 'healthy';
+  const draft = source.status === 'draft';
+  const lastTest = healthy
+    ? `Last tested ${source.lastTested ?? 'just now'}`
+    : draft
+      ? `Saved as a draft, ${source.failure ? 'last test failed' : 'not tested'}`
+      : 'Last test failed';
   const where = [source.type ? engineName(source.type) : null, source.host ? source.host + (source.port ? `:${source.port}` : '') : null];
 
   return (
@@ -56,29 +60,23 @@ export function ConnectionDetail({
         <div className={styles.detailTitle}>
           <div className={styles.nameRow}>
             <h2 className={`text-heading-4-bold ${styles.strongText}`}>{source.name}</h2>
-            <Badge shape="pill" color={healthy ? 'green' : 'black'}>
-              {healthy ? 'Healthy' : 'Draft'}
+            <Badge shape="pill" color={statusBadge[source.status].color}>
+              {statusBadge[source.status].label}
             </Badge>
           </div>
           <p className={`text-small-regular ${styles.weak}`}>
-            {[...where, healthy ? `Last tested ${source.lastTested ?? 'just now'}` : 'Saved as a draft, not tested'].filter(Boolean).join(' · ')}
+            {[...where, lastTest].filter(Boolean).join(' · ')}
           </p>
         </div>
         <div className={styles.detailActions}>
-          {healthy ? (
+          {!draft ? (
             <>
               <Button size="medium" variant="outline" onClick={onTest}>
                 Test again
               </Button>
-              <Button size="medium" variant="outline" onClick={onEdit}>
+              <Button size="medium" variant={healthy ? 'outline' : 'brand'} onClick={onEdit}>
                 Edit
               </Button>
-              <div className={styles.menuAnchor}>
-                <IconButton size="medium" icon="more" label={`More actions for ${source.name}`} onClick={() => setMenuOpen(o => !o)} aria-expanded={menuOpen} />
-                {menuOpen && (
-                  <RowMenu label={source.name} items={[{ label: 'Remove connection', onSelect: onRemove }]} onClose={() => setMenuOpen(false)} />
-                )}
-              </div>
             </>
           ) : (
             <>
@@ -90,11 +88,19 @@ export function ConnectionDetail({
               </Button>
             </>
           )}
+          {/* Figma: a ••• menu whose only action is Remove connection, and none on a draft. It asks first, then takes it off the list. */}
+          <Button size="medium" variant="red-outline" onClick={onRemove}>
+            {draft ? 'Delete draft' : 'Disconnect'}
+          </Button>
         </div>
       </div>
 
-      {!healthy && (
-        <Message type="caution" title="Not tested yet" body="This connection is saved but not active. Test it to turn it on for reporting." />
+      {!healthy && source.failure && (
+        <Message
+          type="error"
+          title={draft ? 'Last test failed' : 'Hub 360 can’t connect to this database'}
+          body={`${source.failure} ${draft ? 'The connection isn’t active until it passes.' : 'Reports built on it won’t update until it’s fixed.'}`}
+        />
       )}
 
       <dl className={styles.facts}>
@@ -120,13 +126,18 @@ export function ConnectionDetail({
           setSort(sort?.key === key && sort.direction === 'ascending' ? { key, direction: 'descending' } : { key, direction: 'ascending' })
         }
         rowLabel={r => r.id}
-        empty={<p className={`text-medium-regular ${styles.weak}`}>No schemas picked yet.</p>}
+        empty={<p className={`text-medium-regular ${styles.weak}`}>{!draft ? 'No schemas picked yet.' : 'You pick the schemas once this connection passes its test.'}</p>}
         cells={r => ({
           schema: <TwoLineCell title={r.id} description="Read-only" />,
-          tables: healthy ? `${tablesIn(r.id)} tables` : 'Not read yet',
-          access: healthy ? 'Readable' : 'Not tested',
+          tables: !draft ? `${tablesIn(r.id)} tables` : 'Not read yet',
+          access: healthy ? 'Readable' : draft ? 'Not tested' : 'Can’t read',
         })}
       />
+
+      {/* Last, where a healthy connection has its next step (Figma puts it under the name). A failed test stays up there. */}
+      {!healthy && !source.failure && (
+        <Message type="caution" title="Not tested yet" body="This connection is saved but not active. Test it to turn it on for reporting." />
+      )}
 
       {healthy && (
         <div className={styles.nextStep}>

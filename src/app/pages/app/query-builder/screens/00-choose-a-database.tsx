@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { QbFrame } from '../frame/QbFrame';
 import { Page, PageHeader } from '../frame/Page';
 import { connectionDetail, existingConnections } from '../data/connections';
-import { useChooseSource, useDoneSteps, useExistingChoice, useOwnConnection, useRun } from '../prototype/run';
-import { useFillIns } from '../prototype/store';
+import { useDoneSteps, useExistingChoice, useOwnConnection, useRun } from '../prototype/run';
+import { blankConnection, type Connection } from '../data-sources/connectionTest';
+import { useConnectDatabase } from '../data-sources/sources';
+import { useFillIns, useFlowState } from '../prototype/store';
 import { showToast } from '../prototype/toast';
 import { Badge } from '../../../../../components/Badge/Badge';
 import { Button } from '../../../../../components/Button/Button';
@@ -24,10 +26,11 @@ const OWN = 'own';
 export default function ChooseADatabaseScreen() {
   const navigate = useNavigate();
   const { to } = useRun();
-  const choose = useChooseSource();
+  const connect = useConnectDatabase();
   const done = useDoneSteps().includes('connect');
   const existingId = useExistingChoice();
   const own = useOwnConnection();
+  const [ownDetails] = useFlowState<Connection>('02.connection', blankConnection);
 
   // The database in use, once step 1 is done
   const current = done ? (existingId ?? (own ? OWN : null)) : null;
@@ -46,7 +49,7 @@ export default function ChooseADatabaseScreen() {
 
   const useExisting = () => {
     if (!picked) return;
-    choose(picked.id === OWN ? null : picked.id);
+    connect(picked.id === OWN ? ownDetails : picked.id);
     showToast(`Using ${picked.name}`, { body: 'Pick a table to model next.' });
     navigate(to('03'));
   };
@@ -68,7 +71,7 @@ export default function ChooseADatabaseScreen() {
                 Add a PostgreSQL or MySQL database. Hub 360 reads it live. Nothing is copied into Hub 360.
               </p>
               <p className={`text-small-regular ${styles.text}`}>
-                You’ll need its host, port and database name, and a username and password that can read it.
+                You’ll need its host and database name, and a username and password that can read it.
               </p>
             </div>
             <div className={styles.action}>

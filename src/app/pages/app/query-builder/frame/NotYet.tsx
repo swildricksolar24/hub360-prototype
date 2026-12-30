@@ -13,8 +13,8 @@ export type NotYetProps = {
 };
 
 /**
- * New Query's empty state for a screen reached before the step it builds on (the guide lets you skip ahead): a
- * Volt CardLarge saying what's missing, with a button to the step that makes it.
+ * The empty state for a screen reached before the step it builds on (New Query's guide lets you skip ahead; Data
+ * Models and Query Builder need a database, NeedsDatabase.tsx): a Volt CardLarge saying what's missing, with a button to the step that makes it.
  */
 export function NotYet({ title, children, action, onAction }: NotYetProps) {
   return (

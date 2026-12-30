@@ -1,8 +1,9 @@
 /*
- * 04 · Set data rules & validate (Figma 12:1539). The data-model wizard for order_list: step list · the step's panel
+ * 04 · Set data rules & validate (Figma 12:1539). The data-model wizard for order_list: the steps on top (Volt
+ * Timeline; Figma has a vertical list on the left), then the step's panel
  * (Data rules is the step Figma designs) · Model summary and Validation.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '../../../../../components/Badge/Badge';
 import { Button } from '../../../../../components/Button/Button';
@@ -14,9 +15,9 @@ import { Message } from '../../../../../components/Message/Message';
 import { Pipeline } from '../../../../../components/Pipeline/Pipeline';
 import { RadioButton } from '../../../../../components/RadioButton/RadioButton';
 import { Status } from '../../../../../components/Status/Status';
-import { StepList, type StepState } from '../../../../../components/StepList/StepList';
 import { Tag } from '../../../../../components/Tag/Tag';
 import { TextInput } from '../../../../../components/TextInput/TextInput';
+import { Timeline } from '../../../../../components/Timeline/Timeline';
 import { findTable } from '../data/sourceTables';
 import { useDoneSteps, useMarkDone, useRun, useSource } from '../prototype/run';
 import { NotYet } from '../frame/NotYet';
@@ -24,6 +25,7 @@ import { useFillIns, useFlowState, type FillIn } from '../prototype/store';
 import { showToast } from '../prototype/toast';
 import { QbFrame } from '../frame/QbFrame';
 import { Page, PageHeader } from '../frame/Page';
+import { ChangeTableModal } from './ChangeTableModal';
 import styles from './04-set-data-rules.module.css';
 
 const table = findTable('order_list')!;
@@ -42,12 +44,12 @@ type Access = 'workspace' | 'admins';
 type Rules = { grain: string; recordKey: string; isolation: Isolation; contextColumn: string; kept: string[] };
 type Check = { label: string; pass: boolean; hint?: string };
 
-/* Sample rows: the three Figma rows, verbatim */
+/* Sample rows: the three Figma rows, verbatim. The widths fit PENDING_REVIEW on one line in the step's panel. */
 const sampleColumns: DataColumn[] = [
-  { key: 'id', label: 'id', width: 70, sortable: false },
-  { key: 'proposal_id', label: 'proposal_id', width: 110, sortable: false },
-  { key: 'account_name', label: 'account_name', width: 150, sortable: false },
-  { key: 'doc_status', label: 'doc_status', width: 'fill', sortable: false },
+  { key: 'id', label: 'id', width: 56, sortable: false },
+  { key: 'proposal_id', label: 'proposal_id', width: 104, sortable: false },
+  { key: 'account_name', label: 'account_name', width: 124, sortable: false },
+  { key: 'doc_status', label: 'doc_status', width: 'fill', minWidth: 140, sortable: false },
 ];
 const sampleRows = [
   { id: '2240', proposal_id: '15039', account_name: 'Uriah Keller', doc_status: 'APPROVED' },
@@ -101,6 +103,7 @@ export default function SetDataRules() {
   const [results, setResults] = useState(() => validate(rules));
   const [checking, setChecking] = useState(false);
   const [runs, setRuns] = useState(0);
+  const [changingTable, setChangingTable] = useState(false);
   const latest = useRef(rules);
   latest.current = rules;
   const first = useRef(true);
@@ -156,15 +159,23 @@ export default function SetDataRules() {
     showToast('Order list published', { body: 'It’s ready to use in Query Builder.' });
   };
 
-  const steps = [
-    { title: 'Source', subtitle: table.name },
-    { title: 'Fields', subtitle: `${kept.length} of ${allColumns.length} kept` },
-    { title: 'Data rules', subtitle: 'Grain, key, isolation' },
-    { title: 'Access', subtitle: 'Who can query it' },
-    { title: 'Review', subtitle: 'Check before publishing' },
-    { title: 'Publish', subtitle: 'Make it available' },
-  ];
-  const stateOf = (i: number): StepState => (i === step ? 'current' : i <= DATA_RULES || published ? 'done' : 'todo');
+  const steps = ['Source', 'Fields', 'Data rules', 'Access', 'Review', 'Publish'];
+  const last = steps.length - 1;
+
+  /* Back and Continue sit at the bottom of the panel: the step they open shows from its top, with the steps in view */
+  const stepsRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const moved = useRef(false);
+  const goToStep = (i: number) => {
+    moved.current = true;
+    setStep(i);
+  };
+  useLayoutEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    stepsRef.current?.scrollIntoView({ block: 'nearest' });
+    panelRef.current?.focus({ preventScroll: true });
+  }, [step]);
 
   const shownIssues = issueCount(results);
   const summary: [string, string][] = [
@@ -214,13 +225,21 @@ export default function SetDataRules() {
               }
             />
 
-            <div className={styles.main}>
-              <div className={`${styles.card} ${styles.steps}`}>
-                <StepList aria-label="Model steps" steps={steps.map((s, i) => ({ ...s, state: stateOf(i) }))} onSelect={setStep} />
-              </div>
+            <div ref={stepsRef} className={`${styles.card} ${styles.steps}`}>
+              {/* Once published, the last step is done too */}
+              <Timeline label="Model steps" steps={steps} current={published && step === last ? steps.length : step} onStep={setStep} />
+            </div>
 
-              <section className={`${styles.card} ${styles.panel}`} aria-label={steps[step].title}>
-                {step === 0 && <SourceStep source={`${source.name} · ${source.engine}`} onChange={() => navigate(to('03'))} />}
+            <ChangeTableModal
+              open={changingTable}
+              onClose={() => setChangingTable(false)}
+              connection={source.name}
+              schemas={source.schemas}
+            />
+
+            <div className={styles.main}>
+              <section ref={panelRef} tabIndex={-1} className={`${styles.card} ${styles.panel}`} aria-label={steps[step]}>
+                {step === 0 && <SourceStep connection={`${source.name} · ${source.engine}`} onChange={() => setChangingTable(true)} />}
                 {step === 1 && <FieldsStep kept={kept} onChange={edit(setKept)} recordKey={recordKey} />}
                 {step === DATA_RULES && (
                   <>
@@ -305,14 +324,23 @@ export default function SetDataRules() {
                 {step === 5 && <PublishStep published={published} onPublish={publish} />}
 
                 <div className={styles.footer}>
-                  <Button size="medium" variant="outline" icon="arrow-left" onClick={() => navigate(to('03'))}>
-                    Back
-                  </Button>
+                  {/* None on the first step: Change table is there for picking another table */}
+                  {step > 0 && (
+                    <Button size="medium" variant="outline" icon="arrow-left" onClick={() => goToStep(step - 1)}>
+                      Back
+                    </Button>
+                  )}
                   <span className={`text-small-regular ${styles.weak} ${styles.stepCount}`}>
                     Step {step + 1} of {steps.length}
                   </span>
-                  <Button size="medium" variant="brand" icon="arrow-right" iconPosition="right" onClick={() => navigate(to('05'))}>
-                    Continue
+                  <Button
+                    size="medium"
+                    variant="brand"
+                    icon="arrow-right"
+                    iconPosition="right"
+                    onClick={() => (step < last ? goToStep(step + 1) : navigate(to('05')))}
+                  >
+                    {step < last ? 'Continue' : 'Go to Query Builder'}
                   </Button>
                 </div>
               </section>
@@ -455,26 +483,41 @@ function SampleRows() {
   );
 }
 
-/* ---------- Steps Figma doesn't detail (simple panels so the step list works) ---------- */
+/* ---------- Steps Figma doesn't detail (simple panels so every step has one) ---------- */
 
-function SourceStep({ source, onChange }: { source: string; onChange: () => void }) {
+/** The table on its own card (name, what it holds, where it lives, its size), then sample rows to check it's the right one */
+function SourceStep({ connection, onChange }: { connection: string; onChange: () => void }) {
   return (
     <>
       <StepHead title="Source" text="The table this model reads from." />
-      <SummaryList
-        wide
-        lines={[
-          ['Source', source],
-          ['Schema', table.schema],
-          ['Table', table.name],
-          ['Rows', ROWS],
-        ]}
-      />
-      <div>
-        <Button size="medium" variant="outline" onClick={onChange}>
-          Pick a different table
-        </Button>
-      </div>
+      <section className={styles.source} aria-labelledby="s04-source">
+        <div className={styles.sourceHead}>
+          <div className={styles.sourceName}>
+            <h3 id="s04-source" className={`text-large-bold ${styles.strong} ${styles.sourceTitle}`}>
+              <Icon name="table" size={20} color="var(--color-brand-teal-text-strong)" />
+              {table.name}
+            </h3>
+            <p className={`text-small-regular ${styles.weak}`}>{table.summary}</p>
+          </div>
+          <Button size="medium" variant="outline" onClick={onChange}>
+            Change table
+          </Button>
+        </div>
+        <dl className={styles.sourceFacts}>
+          {[
+            ['Connection', connection],
+            ['Schema', table.schema],
+            ['Rows', ROWS],
+            ['Fields', String(allColumns.length)],
+          ].map(([label, value]) => (
+            <div key={label} className={styles.sourceFact}>
+              <dt className={`text-small-regular ${styles.weak}`}>{label}</dt>
+              <dd className={`text-medium-semi-bold ${styles.strong}`}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <SampleRows />
     </>
   );
 }

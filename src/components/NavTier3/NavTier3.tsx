@@ -53,6 +53,8 @@ export type NavTier3IconProps = {
   icon: string;
   /** Figma `Size`: large = 98px circle (Expanded) · small = 62px circle (Collapsed). */
   size?: 'large' | 'small';
+  /** The icon's own size in px, inside the same circle. Defaults to Figma's 65 (large) or 41 (small). */
+  iconSize?: number;
   /** Shows the "View Photo" button on hover and focus (Figma `State=Hover`). */
   onViewPhoto?: () => void;
   viewPhotoLabel?: string;
@@ -60,10 +62,10 @@ export type NavTier3IconProps = {
 };
 
 /** Figma "Tier 3 Icon" (2648:4086): the record's icon in a circle, with an optional "View Photo" action. */
-export function NavTier3Icon({ icon, size = 'large', onViewPhoto, viewPhotoLabel = 'View Photo', className }: NavTier3IconProps) {
+export function NavTier3Icon({ icon, size = 'large', iconSize = size === 'large' ? 65 : 41, onViewPhoto, viewPhotoLabel = 'View Photo', className }: NavTier3IconProps) {
   return (
     <span className={[styles.recordIcon, className].filter(Boolean).join(' ')} data-size={size}>
-      <Icon name={icon} size={size === 'large' ? 65 : 41} color="currentColor" />
+      <Icon name={icon} size={iconSize} color="currentColor" />
       {onViewPhoto && (
         <Button className={styles.viewPhoto} size="small" variant="brand" onClick={onViewPhoto}>
           {viewPhotoLabel}
@@ -162,6 +164,10 @@ export type NavTier3Props = {
   title: ReactNode;
   /** Record icon (Tier 3 Icon). */
   icon: string;
+  /** The Expanded icon's own size in px, inside the same 98px circle. Defaults to Figma's 65. */
+  iconSize?: number;
+  /** Expanded with more room (not in Figma): 32px around the card, 16px between the breadcrumb, icon and title, and the labels 4px under the title. */
+  roomy?: boolean;
   onViewPhoto?: () => void;
   /** Figma `State=Collapsed`: one row with the small icon, title, sub menu and actions. */
   collapsed?: boolean;
@@ -207,6 +213,8 @@ export type NavTier3Props = {
 export function NavTier3({
   title,
   icon,
+  iconSize,
+  roomy,
   onViewPhoto,
   collapsed = false,
   onCollapsedChange,
@@ -549,7 +557,7 @@ export function NavTier3({
   }
 
   return (
-    <section ref={rootRef} className={[styles.tier3, className].filter(Boolean).join(' ')} data-attached={attached || undefined}>
+    <section ref={rootRef} className={[styles.tier3, className].filter(Boolean).join(' ')} data-attached={attached || undefined} data-roomy={roomy || undefined}>
       <div className={styles.top}>
         <div className={styles.trail}>
           {onBack && <IconButton size="small" icon="arrow-left" label="Back" onClick={onBack} />}
@@ -561,7 +569,7 @@ export function NavTier3({
         </div>
       </div>
       <div className={styles.identity} data-expanded="">
-        <NavTier3Icon icon={icon} size="large" onViewPhoto={onViewPhoto} />
+        <NavTier3Icon icon={icon} size="large" iconSize={iconSize} onViewPhoto={onViewPhoto} />
         <div className={styles.heading}>
           <div className={styles.titleRow}>
             <h1 className={styles.title}>{title}</h1>

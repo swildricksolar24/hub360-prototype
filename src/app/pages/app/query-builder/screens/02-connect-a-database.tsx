@@ -1,29 +1,34 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { QbFrame } from '../frame/QbFrame';
 import { Page, PageHeader } from '../frame/Page';
-import { useChooseSource, useOwnConnection, useRun } from '../prototype/run';
+import { useOwnConnection, useRun } from '../prototype/run';
 import { connectionDetail, existingConnections } from '../data/connections';
+import { AdvancedFields, SchemaPicker } from '../data-sources/ConnectionFields';
+import type { ConnectFormState } from '../data-sources/DatabaseShortcuts';
 import {
   blankConnection as blank,
   CheckList,
   connectionErrors,
   dbTypes,
-  encryptionOptions,
+  failingSamples,
+  NO_SCHEMA,
+  pickedSchemas,
+  portForType,
   sampleConnection as sample,
-  schemaChoices as schemas,
+  schemasFound,
+  testFailure,
   useConnectionTest,
   type Connection,
   type DbType,
   type TestStatus,
 } from '../data-sources/connectionTest';
+import { useConnectDatabase } from '../data-sources/sources';
 import { useFillIns, useFlowState } from '../prototype/store';
 import { showToast } from '../prototype/toast';
 import { Badge, type BadgeColor } from '../../../../../components/Badge/Badge';
 import { Button } from '../../../../../components/Button/Button';
 import { CardLarge } from '../../../../../components/Cards/Cards';
-import { Checkbox } from '../../../../../components/Checkbox/Checkbox';
-import { Dropdown } from '../../../../../components/Dropdown/Dropdown';
 import { Icon } from '../../../../../components/Icon/Icon';
 import { Message } from '../../../../../components/Message/Message';
 import { Pipeline } from '../../../../../components/Pipeline/Pipeline';
@@ -31,11 +36,13 @@ import { RadioButton } from '../../../../../components/RadioButton/RadioButton';
 import { Tag } from '../../../../../components/Tag/Tag';
 import { TextInput } from '../../../../../components/TextInput/TextInput';
 import { TwoLineCell } from '../../../../../components/TwoLineCell/TwoLineCell';
+import fieldStyles from '../data-sources/ConnectionFields.module.css';
 import styles from './02-connect-a-database.module.css';
 
 /*
  * Figma DB 11:1285. The connection's fields, sample values and the simulated test are shared with the Data Sources
- * page's Add database connection dialog (data-sources/connectionTest.tsx).
+ * page's Add database connection dialog (data-sources/connectionTest.tsx, ConnectionFields.tsx). As there, Port and TLS
+ * mode sit under Advanced, and the schemas (Figma's section 4) can be picked once the test has found them.
  */
 
 /** The test's status: a Volt Badge (pill) once it has run, an outline Tag before. */
@@ -50,12 +57,14 @@ const statusBadge: Record<Exclude<TestStatus, 'idle'>, { color: BadgeColor; labe
 export default function ConnectADatabaseScreen() {
   const navigate = useNavigate();
   const { fresh, to } = useRun();
-  const choose = useChooseSource();
+  const connect = useConnectDatabase();
   const own = useOwnConnection();
   const [conn, setConn] = useFlowState<Connection>('02.connection', blank);
-  const { test, start, stop: stopTest, reset: resetTest, later } = useConnectionTest();
-  const [showErrors, setShowErrors] = useState(false);
+  const { test, start, stop: stopTest, reset: resetTest } = useConnectionTest();
   const [draftError, setDraftError] = useState(false);
+  const [schemaError, setSchemaError] = useState(false);
+  const schemasRef = useRef<HTMLDivElement>(null);
+  const passed = test.status === 'passed';
 
   const update = (patch: Partial<Connection>) => {
     setConn(c => ({ ...c, ...patch }));
@@ -64,26 +73,57 @@ export default function ConnectADatabaseScreen() {
   };
 
   const errors = connectionErrors(conn);
-  const err = (key: keyof typeof errors) => (showErrors ? errors[key] : undefined);
+  const failure = testFailure(test);
+  const err = (key: keyof typeof errors) => (failure?.field === key ? failure.fieldError : undefined);
   const valid = Object.values(errors).every(e => !e);
 
-  const testAndSave = () => {
-    if (test.status === 'running') return;
-    if (!valid) {
-      setShowErrors(true);
-      showToast('Fill in the highlighted fields to test the connection', { type: 'caution' });
-      return;
-    }
+  const runTest = () => {
+    if (test.status === 'running' || !valid) return;
     const snapshot = conn;
     start(snapshot, result => {
       if (result.status === 'failed') {
-        showToast('Connection test failed', { type: 'error', body: 'Check the details and try again.' });
+        showToast('Connection test failed', { type: 'error', body: testFailure(result)?.message });
       } else {
-        showToast(`Connected to ${snapshot.name.trim()}`, { body: 'Pick a table to model next.' });
-        choose(null);
-        later(() => navigate(to('03')), 1200);
+        showToast(`Connected to ${snapshot.name.trim()}`, { body: 'Choose which schemas Hub 360 can use.' });
+        setConn(c => ({ ...c, schemas: pickedSchemas(c) }));
+        setSchemaError(false);
       }
     });
+  };
+
+  // The Helper's Legacy ERP shortcut: test the connection it filled in. The state is then cleared, so a reload doesn't.
+  const { pathname, state } = useLocation();
+  const requested = !!(state as ConnectFormState)?.runTest;
+  useEffect(() => {
+    if (!requested) return;
+    navigate(pathname, { replace: true, state: null });
+    runTest();
+    // Only when asked
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requested]);
+
+  // The schemas have just been found: bring them into view, ready to pick
+  useEffect(() => {
+    if (!passed) return;
+    const card = schemasRef.current;
+    const scroller = card?.closest('main');
+    if (!card || !scroller) return;
+    card.focus({ preventScroll: true });
+    // The content area only: scrollIntoView can also scroll the shell around it
+    const below = card.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom;
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    if (below > 0) scroller.scrollBy({ top: below, behavior });
+  }, [passed]);
+
+  const save = () => {
+    if (!conn.schemas.length) {
+      setSchemaError(true);
+      showToast('Pick at least one schema to save the connection', { type: 'caution' });
+      return;
+    }
+    connect(conn);
+    showToast(`Saved ${conn.name.trim()}`, { body: 'Pick a table to model next.' });
+    navigate(to('03'));
   };
 
   const saveDraft = () => {
@@ -105,7 +145,6 @@ export default function ConnectADatabaseScreen() {
     }
     resetTest();
     setConn(blank);
-    setShowErrors(false);
     setDraftError(false);
     showToast('New connection discarded', { type: 'info' });
     // New Query: back to the choice of a new or an existing database
@@ -116,7 +155,7 @@ export default function ConnectADatabaseScreen() {
   const openConnected = (c: (typeof existingConnections)[number]) => {
     if (fresh && c.sample) {
       stopTest();
-      choose(c.id);
+      connect(c.id);
       showToast(`Using ${c.name}`, { body: 'Pick a table to model next.' });
       navigate(to('03'));
     } else if (!fresh && c.path) navigate(c.path);
@@ -133,22 +172,21 @@ export default function ConnectADatabaseScreen() {
           setDraftError(false);
         },
       },
-      {
-        label: 'Sample connection with a wrong password',
+      ...failingSamples(sample).map(s => ({
+        label: s.label,
         apply: () => {
           resetTest();
-          setConn({ ...sample, password: 'oops' });
+          setConn(s.conn);
           setDraftError(false);
         },
-      },
+      })),
     ],
     [setConn, resetTest],
   );
   useFillIns('02', fillIns);
 
   const running = test.status === 'running';
-  const portPlaceholder = dbTypes.find(t => t.value === conn.type)?.port ?? 'Port';
-  const pickType = (value: string) => update({ type: value as DbType });
+  const pickType = (value: string) => update({ type: value as DbType, port: portForType(value as DbType, conn) });
 
   return (
     <QbFrame active="data-sources" breadcrumb={['Data & Analytics', 'Data Sources', 'New connection']}>
@@ -166,8 +204,8 @@ export default function ConnectADatabaseScreen() {
               <Button variant="text" size="medium" onClick={saveDraft} disabled={running}>
                 Save as draft
               </Button>
-              <Button variant="brand" size="medium" onClick={testAndSave} disabled={running}>
-                {running ? 'Testing…' : 'Test & save'}
+              <Button variant="brand" size="medium" onClick={passed ? save : runTest} disabled={running || !valid}>
+                {running ? 'Testing…' : passed ? 'Save connection' : 'Test connection'}
               </Button>
             </>
           }
@@ -181,7 +219,7 @@ export default function ConnectADatabaseScreen() {
                 {dbTypes.map(t => (
                   <div
                     key={t.value}
-                    className={styles.tile}
+                    className={`${fieldStyles.tile} ${styles.typeTile}`}
                     data-disabled={!t.available || undefined}
                     data-checked={conn.type === t.value || undefined}
                     onClick={() => t.available && pickType(t.value)}
@@ -194,27 +232,25 @@ export default function ConnectADatabaseScreen() {
                       description={t.available ? 'Available' : 'Coming soon'}
                       checked={conn.type === t.value}
                       disabled={!t.available}
-                      error={!!err('type')}
                       onChange={() => pickType(t.value)}
                     />
                   </div>
                 ))}
               </div>
-              {err('type') && <p className={`text-small-regular ${styles.error}`}>{err('type')}</p>}
             </CardLarge>
 
             <CardLarge title={<Step n={2}>Connection</Step>}>
               <div className={styles.row3}>
                 <TextInput
                   id="s02-name"
-                  label="Name"
+                  label="Name *"
                   placeholder="e.g. Sales database"
                   value={conn.name}
                   onChange={e => update({ name: e.target.value })}
                   error={draftError ? 'Give the connection a name to save a draft' : err('name')}
                 />
                 <TextInput
-                  label="Host"
+                  label="Host *"
                   placeholder="Hostname or IP address"
                   value={conn.host}
                   onChange={e => update({ host: e.target.value })}
@@ -223,32 +259,21 @@ export default function ConnectADatabaseScreen() {
                   spellCheck={false}
                 />
                 <TextInput
-                  label="Port"
-                  placeholder={portPlaceholder}
-                  inputMode="numeric"
-                  value={conn.port}
-                  onChange={e => update({ port: e.target.value.replace(/\D/g, '').slice(0, 5) })}
-                  error={err('port')}
-                />
-              </div>
-              <div className={styles.row2}>
-                <TextInput
-                  label="Database"
+                  label="Database *"
                   placeholder="Database name"
                   value={conn.database}
                   onChange={e => update({ database: e.target.value })}
                   error={err('database')}
                   spellCheck={false}
                 />
-                <Dropdown
-                  label="Encryption"
-                  placeholder="Choose encryption…"
-                  options={encryptionOptions}
-                  value={conn.encryption || null}
-                  onChange={v => update({ encryption: v as string })}
-                  error={err('encryption')}
-                />
               </div>
+              <AdvancedFields
+                conn={conn}
+                onChange={update}
+                // Always shown: they start filled in, and a problem in a closed section would leave Test connection off for no visible reason
+                errors={{ port: err('port') ?? errors.port, encryption: err('encryption') ?? errors.encryption }}
+                reveal={failure?.field === 'host'}
+              />
             </CardLarge>
 
             <CardLarge title={<Step n={3}>Credentials</Step>}>
@@ -257,7 +282,7 @@ export default function ConnectADatabaseScreen() {
               </p>
               <div className={styles.row2}>
                 <TextInput
-                  label="Username"
+                  label="Username *"
                   placeholder="Read-only user"
                   value={conn.username}
                   onChange={e => update({ username: e.target.value })}
@@ -266,7 +291,7 @@ export default function ConnectADatabaseScreen() {
                   spellCheck={false}
                 />
                 <TextInput
-                  label="Password"
+                  label="Password *"
                   type="password"
                   placeholder="Password"
                   value={conn.password}
@@ -278,37 +303,37 @@ export default function ConnectADatabaseScreen() {
               </div>
             </CardLarge>
 
-            <CardLarge title={<Step n={4}>Which schemas can Hub 360 see?</Step>}>
-              <p className={`text-medium-regular ${styles.weak}`}>Only the schemas you pick are visible. You can change this later.</p>
-              <div className={styles.schemas} role="group" aria-label="Schemas">
-                {schemas.map(s => {
-                  const checked = conn.schemas.includes(s.name);
-                  return (
-                    <div key={s.name} className={styles.tile} data-checked={checked || undefined}>
-                      <Checkbox
-                        size="small"
-                        checked={checked}
-                        error={!!err('schemas')}
-                        onChange={e =>
-                          update({
-                            schemas: e.target.checked
-                              ? schemas.map(x => x.name).filter(n => n === s.name || conn.schemas.includes(n))
-                              : conn.schemas.filter(n => n !== s.name),
-                          })
-                        }
-                        label={
-                          <span className={styles.schemaLabel}>
-                            <span className={`text-medium-semi-bold ${styles.strong}`}>{s.name}</span>
-                            <span className="text-small-regular">{s.tables} tables</span>
-                          </span>
-                        }
-                      />
+            <div ref={schemasRef} tabIndex={-1} className={styles.schemaCard}>
+              <CardLarge title={<Step n={4}>Which schemas can Hub 360 use?</Step>}>
+                {passed ? (
+                  <>
+                    <p className={`text-medium-regular ${styles.weak}`}>
+                      We found {schemasFound(conn).length}. Hub 360 only reads the ones you pick. You can change this later.
+                    </p>
+                    <SchemaPicker
+                      found={schemasFound(conn)}
+                      picked={conn.schemas}
+                      onChange={schemas => {
+                        // Not `update`: picking schemas doesn't undo the test
+                        setConn(c => ({ ...c, schemas }));
+                        setSchemaError(false);
+                      }}
+                      error={schemaError ? NO_SCHEMA : undefined}
+                    />
+                    {/* The header's Save connection again: it has scrolled away by the time the schemas are ticked */}
+                    <div className={styles.saveRow}>
+                      <Button variant="brand" size="medium" onClick={save}>
+                        Save connection
+                      </Button>
                     </div>
-                  );
-                })}
-              </div>
-              {err('schemas') && <p className={`text-small-regular ${styles.error}`}>{err('schemas')}</p>}
-            </CardLarge>
+                  </>
+                ) : (
+                  <p className={`text-medium-regular ${styles.weak}`}>
+                    Test the connection first. The schemas it finds are listed here for you to pick from.
+                  </p>
+                )}
+              </CardLarge>
+            </div>
           </div>
 
           {/* ---------- Aside (11:1501) ---------- */}
@@ -330,13 +355,14 @@ export default function ConnectADatabaseScreen() {
               }
             >
               <CheckList test={test}>
+                {failure && <Message type="error" title={failure.message} />}
                 {test.checks.write.state === 'warning' && (
                   <Message
                     type="caution"
                     title="Reports will be read-only. Ask the database owner for write access if people need to edit Solarsoft data from Hub 360."
                   />
                 )}
-                {test.status === 'idle' && <p className={`text-small-regular ${styles.weak}`}>Runs when you choose Test &amp; save.</p>}
+                {test.status === 'idle' && <p className={`text-small-regular ${styles.weak}`}>{valid ? 'Runs when you choose Test connection.' : 'Pick a database type and fill in the required fields (*) to test the connection.'}</p>}
               </CheckList>
             </CardLarge>
 

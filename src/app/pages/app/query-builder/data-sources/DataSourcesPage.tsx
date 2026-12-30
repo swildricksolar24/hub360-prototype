@@ -15,7 +15,7 @@ import { showToast } from '../prototype/toast';
 import { AddConnectionModal } from './AddConnectionModal';
 import { ConnectionDetail } from './ConnectionDetail';
 import type { DataSourcesState } from './DatabaseShortcuts';
-import { connectedSources, sourceLine, useDataSources, useSetModelingSource, type DataSource } from './sources';
+import { connectedSources, sourceLine, statusBadge, useDataSources, useSetModelingSource, type DataSource } from './sources';
 import styles from './DataSources.module.css';
 
 const NO_FILL_INS: FillIn[] = [];
@@ -29,7 +29,7 @@ type Dialog = { editing: DataSource | null; autoTest: boolean };
  * the rest of the height, the connections on the left and the selected one's details on the right. With none, the page asks for a first
  * connection (Figma "Data Sources · No connections", 41:3001; the Helper's "No connections" switch shows it).
  * "+" opens Add database connection; a connection that passes its test is Healthy, one saved as a draft isn't active
- * until it does. Go to Data Models opens Pick a table (03) for the selected connection.
+ * until it does, and one that fails when tested again says Can't connect. Go to Data Models opens Pick a table (03) for the selected connection.
  */
 export default function DataSourcesPage() {
   const navigate = useNavigate();
@@ -83,6 +83,8 @@ export default function DataSourcesPage() {
       <RecordPage
         title="Data Sources"
         icon="data"
+        iconSize={45} // Figma draws 65; this icon is a solid square, so it looks too heavy at that size
+        roomyHeader
         breadcrumb={[{ label: 'Query Builder' }]}
         tag={
           <Chip size="small" tabIndex={-1}>
@@ -127,8 +129,8 @@ export default function DataSourcesPage() {
                           >
                             <Icon name="data" size={24} color="currentColor" className={styles.rowIcon} />
                             <TwoLineCell className={styles.rowText} title={s.name} description={sourceLine(s)} />
-                            <Badge shape="pill" color={s.status === 'healthy' ? 'green' : 'black'}>
-                              {s.status === 'healthy' ? 'Healthy' : 'Draft'}
+                            <Badge shape="pill" color={statusBadge[s.status].color}>
+                              {statusBadge[s.status].label}
                             </Badge>
                           </button>
                         </li>
@@ -178,27 +180,30 @@ export default function DataSourcesPage() {
           autoTest={dialog.autoTest}
           onClose={() => setDialog(null)}
           onSaved={saved}
+          onFailed={save}
         />
       )}
 
       <AppModal
         open={!!removing}
         onClose={() => setRemoving(null)}
-        title={`Remove ${removing?.name ?? 'connection'}?`}
-        description="Reports and models built on it stop updating."
+        title={`${removing?.status === 'draft' ? 'Delete' : 'Disconnect'} ${removing?.name ?? 'this database'}?`}
+        description={removing?.status === 'draft' ? 'This draft was never turned on, so nothing uses it.' : 'Reports and models built on it stop updating.'}
         primaryAction={{
-          label: 'Remove',
+          label: removing?.status === 'draft' ? 'Delete draft' : 'Disconnect',
           danger: true,
           onClick: () => {
             if (!removing) return;
             remove(removing.id);
-            showToast(`Removed ${removing.name}`, { type: 'info' });
+            showToast(`${removing.status === 'draft' ? 'Deleted' : 'Disconnected'} ${removing.name}`, { type: 'info' });
             setRemoving(null);
           },
         }}
       >
         <p className={`text-medium-regular ${styles.weak}`}>
-          Hub 360 forgets its sign-in details. You can connect it again later.
+          {removing?.status === 'draft'
+            ? 'The details you’ve filled in are deleted too.'
+            : 'It leaves this list, and Hub 360 forgets its sign-in details. You can connect it again later.'}
         </p>
       </AppModal>
     </div>

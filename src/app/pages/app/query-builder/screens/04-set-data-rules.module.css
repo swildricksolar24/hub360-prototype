@@ -1,9 +1,9 @@
 /* 04 · Set data rules & validate (Figma 12:1539) */
 
-/* Step list · the step's panel · summary and validation */
+/* The step's panel · summary and validation, under the steps */
 .main {
   display: grid;
-  grid-template-columns: 230px minmax(0, 1fr) 300px; /* Figma DB widths; no token */
+  grid-template-columns: minmax(0, 1fr) 300px; /* Figma DB width; no token */
   align-items: start;
   gap: var(--space-20);
 }
@@ -18,10 +18,13 @@
   background: var(--color-surfaces-overlay);
 }
 .steps {
-  padding: var(--space-16);
+  scroll-margin-top: var(--space-16); /* room above it when Back or Continue scrolls it into view */
 }
 .panel {
   gap: var(--space-20);
+}
+.panel:focus {
+  outline: none; /* focused by Back and Continue, not reachable with Tab */
 }
 .aside {
   display: flex;
@@ -141,6 +144,55 @@
   margin-left: auto;
 }
 
+/* Source step: the table's card, its facts two by two under a line */
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-width: 0;
+  padding: var(--space-16);
+  border-radius: var(--radius-8);
+  box-shadow: inset 0 0 0 var(--stroke-width-1) var(--color-gray-stroke-weaker);
+}
+.sourceHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+.sourceHead > button {
+  flex: none;
+}
+.sourceName {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.sourceTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  overflow-wrap: anywhere;
+}
+.sourceFacts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-16);
+  margin: 0;
+  padding-top: var(--space-16);
+  border-top: var(--stroke-width-1) solid var(--color-gray-stroke-weaker);
+}
+.sourceFact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.sourceFact dd {
+  overflow-wrap: anywhere;
+}
+
 /* Fields step */
 .fieldTools {
   display: flex;
@@ -155,7 +207,7 @@
   gap: var(--space-8) var(--space-16);
 }
 
-/* ---------- Summary (Model summary and the Source / Review steps) ---------- */
+/* ---------- Summary (Model summary and the Review step) ---------- */
 .summary {
   display: flex;
   flex-direction: column;
@@ -214,26 +266,25 @@
   }
 }
 
-/* Medium screens: the summary column goes under the panel */
+/* Medium screens: the summary and validation go under the panel, side by side */
 @media (max-width: 1199px) and (min-width: 900px) {
   .main {
-    grid-template-columns: 230px minmax(0, 1fr); /* Figma DB width; no token */
+    grid-template-columns: minmax(0, 1fr);
   }
   .aside {
-    grid-column: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
   }
 }
 
-/* Phone view: everything stacks; the step list is one scrolling row */
+/* Phone view: everything stacks */
 @media (max-width: 899px) {
   .main {
     grid-template-columns: minmax(0, 1fr);
   }
   .card {
     padding: var(--space-16);
-  }
-  .steps {
-    padding: var(--space-8);
   }
   .fields,
   .options {
@@ -246,5 +297,8 @@
     order: -1;
     width: 100%;
     margin-left: 0;
+  }
+  .sourceHead {
+    flex-direction: column;
   }
 }

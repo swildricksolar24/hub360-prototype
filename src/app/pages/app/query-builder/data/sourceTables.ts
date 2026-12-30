@@ -3,7 +3,17 @@
  * The eight orders_mgmt tables shown in Figma keep their Figma name, description, key, field count and status;
  * order_list keeps its Figma columns and row count. Everything else is invented sample data.
  */
+import type { BadgeColor } from '../../../../../components/Badge/Badge';
+
 export type TableStatus = 'ready' | 'modeled' | 'no-key';
+/** Figma's status pills (Ready green, Modeled teal, No key amber) as Volt Badge pills; Volt has no teal badge, so Modeled is blue */
+export const tableStatus: Record<TableStatus, { color: BadgeColor; label: string }> = {
+  ready: { color: 'green', label: 'Ready' },
+  modeled: { color: 'blue', label: 'Modeled' },
+  'no-key': { color: 'amber', label: 'No key' },
+};
+/** The one table the prototype's modeling flow (screen 04) is built for */
+export const MODEL_TABLE = 'order_list';
 export type SourceColumn = { name: string; type: string };
 export type SourceTable = {
   name: string;
@@ -258,6 +268,12 @@ const userMgmt = build('user_mgmt', [
 ]);
 
 export const sourceTables: SourceTable[] = [...ordersMgmt, ...salesMgmt, ...userMgmt];
+
+/** The schemas a connection lets Hub 360 see (all three if none of them match, or it doesn't say) */
+export function schemasSeen(allowed: string[] | null) {
+  const picked = schemas.filter(s => !allowed || allowed.includes(s));
+  return picked.length ? picked : schemas;
+}
 
 export function tablesIn(schema: SchemaName) {
   return sourceTables.filter((t) => t.schema === schema);

@@ -13,7 +13,7 @@ import { showToast } from '../prototype/toast';
 import { PHONE_QUERY } from '../frame/QbFrame';
 import { SidePanel } from '../frame/SidePanel';
 import { useMediaQuery } from '../../../../shell/useMediaQuery';
-import { LiveOrdersScreen, StatusBadge, useOrdersView } from './07-live-orders-table';
+import { LiveOrdersScreen, StatusBadge, useOrdersReport, useOrdersView } from './07-live-orders-table';
 import styles from './08-order-detail-drawer.module.css';
 
 type DrawerTab = 'overview' | 'proposal' | 'site' | 'activity';
@@ -259,12 +259,13 @@ export default function OrderDetailDrawer() {
   const { orderId } = useParams();
   const navigate = useNavigate();
   const { view, list, update } = useOrdersView();
+  const { base } = useOrdersReport();
   const order = getOrder(orderId);
   // Stable across ↑ / ↓ (navigate changes with the URL), so SidePanel doesn't move focus back to the panel
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
-  const close = useCallback(() => navigateRef.current('/app/query-builder/orders'), []);
-  if (!order) return <Navigate to="/orders" replace />;
+  const close = useCallback(() => navigateRef.current(base), [base]);
+  if (!order) return <Navigate to={base} replace />;
 
   // ↑ / ↓ step through 07's filtered, sorted list, and its page follows so the row stays in view
   const index = list.findIndex(o => o.id === order.id);
@@ -272,7 +273,7 @@ export default function OrderDetailDrawer() {
     const next = list[i];
     if (!next) return;
     update({ page: Math.floor(i / view.pageSize) + 1 });
-    navigate(`/app/query-builder/orders/${next.id}`, { replace: true });
+    navigate(`${base}/${next.id}`, { replace: true });
   };
 
   return (

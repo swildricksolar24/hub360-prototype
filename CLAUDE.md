@@ -69,7 +69,7 @@ src/
                                 Builder section (screens 01–08 at /app/query-builder/…; QueryBuilderLayout +
                                 frame/QbFrame; its Helper group steps through the flow). Tier 2 is the DB file's
                                 menu: Data Sources (data-sources/, its landing page), Data Models, Query Builder,
-                                Reports and Query History (placeholders), then New Query (/app/query-builder/new/…),
+                                Reports (published reports) and Query History (placeholder), then New Query (/app/query-builder/new/…),
                                 which runs the flow from an empty workspace with a floating
                                 guide card (guide/QueryGuide), its data kept apart; spec QUERY_BUILDER.md
     shell/                      AppShell (tabs, header, Tier 1/2 nav, footer), navigation.ts, AccountMenu,

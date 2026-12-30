@@ -8,6 +8,8 @@ import { NavTabBar, NavTabSmall } from '../../components/NavTabBar/NavTabBar';
 import { NavTier1 } from '../../components/NavTier1/NavTier1';
 import { NavTier2 } from '../../components/NavTier2/NavTier2';
 import { useAuth } from '../auth/AuthContext';
+import { useNoDatabaseYet } from '../pages/app/query-builder/data-sources/sources';
+import { useReportNames } from '../pages/app/query-builder/prototype/reports';
 import { AccountMenu } from './AccountMenu';
 import { isSkipped, saveLastPage } from './lastPage';
 import { AllTabsModal } from './AllTabsModal';
@@ -50,6 +52,14 @@ const PREVIEW_DELAY_MS = 1000;
  */
 type Tab = { id: string; label: string; icon?: string; title: string; blank?: boolean };
 
+/** The tab for a Tier 2 page that isn't the one on screen, e.g. /app/query-builder/query. */
+function pageTab(path: string): Tab {
+  const [, , sectionId, pageId] = path.split('/');
+  const page = findSection(sectionId)?.pages?.find(p => p.id === pageId);
+  const title = locationLabel(sectionId, pageId);
+  return { id: path, label: page?.label ?? title, icon: page?.icon, title };
+}
+
 /**
  * Figma "Shell" (798:4096 and its Tier variants): Tab Bar, Header, Tier 1 rail, optional Tier 2 menu,
  * content area and Footer. Sections come from navigation.ts; each route renders inside <Outlet />.
@@ -65,7 +75,10 @@ export function AppShell() {
   const section = findSection(sectionId);
   const navPage = section?.pages?.find(p => p.id === pageId);
   const recordId = match?.params['*']?.split('/')[0];
-  const recordName = recordId ? (navPage?.recordLabel?.(recordId) ?? recordId) : undefined;
+  // A report opened in Query Builder › Reports goes by its name
+  const reportNames = useReportNames();
+  const reportName = sectionId === 'query-builder' && pageId === 'reports' && recordId ? reportNames[recordId] : undefined;
+  const recordName = recordId ? (reportName ?? navPage?.recordLabel?.(recordId) ?? recordId) : undefined;
   const utility = UTILITY_PAGES[sectionId];
   const pageLabel = utility?.label ?? locationLabel(sectionId, pageId);
   const label = recordName ? `${pageLabel} · ${recordName}` : pageLabel;
@@ -76,6 +89,9 @@ export function AppShell() {
   const tier1Menu = useSideMenu('tier1');
   const tier2Menu = useSideMenu('tier2', useMediaQuery('(max-width: 1280px)'));
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  // Query Builder pages with nothing to show until a database is connected (navigation.ts needsDatabase)
+  const noDatabaseYet = useNoDatabaseYet();
+  const hasReports = Object.keys(reportNames).length > 0;
 
   // Tier 2 animation (not in Figma): when a section with Tier 2 pages opens, the menu's slot grows out of the
   // Tier 1 rail (so the page glides over instead of jumping) while the menu fades and slides in. Moving to
@@ -138,24 +154,34 @@ export function AppShell() {
   // current tab when the page it goes to is already open in another.
   const newTab = (state as { newTab?: boolean } | null)?.newTab === true;
   const replaceTab = (state as { replaceTab?: boolean } | null)?.replaceTab === true;
+  // With `newTab`: the Tier 2 page the tab being left goes back to (publishing a report leaves its query behind, not
+  // the finished Publish dialog)
+  const returnTab = (state as { returnTab?: string } | null)?.returnTab;
   const previousPath = useRef(pathname);
   useEffect(() => {
     const from = previousPath.current;
     previousPath.current = pathname;
     if (pathname === '/app' || redirecting.current) return;
-    setTabs(open => {
-      const fromOpen = from !== pathname && open.some(t => t.id === from);
+    setTabs(current => {
+      const fromOpen = from !== pathname && current.some(t => t.id === from);
+      let open = current;
+      if (returnTab && fromOpen) {
+        const back = pageTab(returnTab);
+        open = current.some(t => t.id === returnTab) ? current.filter(t => t.id !== from) : current.map(t => (t.id === from ? back : t));
+      }
       if (replaceTab && fromOpen) {
         const others = open.filter(t => t.id !== from);
         if (others.some(t => t.id === pathname)) return others;
-      } else if (open.some(t => t.id === pathname)) return open;
+      } else if (open.some(t => t.id === pathname && t.label === shortLabel)) return open;
+      // Already open under another name (a report's name can arrive just after its page opens)
+      else if (open.some(t => t.id === pathname)) return open.map(t => (t.id === pathname ? { ...t, label: shortLabel, title: label } : t));
       const tab = { id: pathname, label: shortLabel, icon: tabIcon, title: label, blank: pathname.startsWith(NEW_TAB) };
       // (another + keeps the blank tab and opens a second one)
       const fillsBlank = from.startsWith(NEW_TAB) && !pathname.startsWith(NEW_TAB);
       const opensTab = (newTab || pathname.startsWith(NEW_TAB)) && !fillsBlank && !replaceTab;
       return fromOpen && !opensTab ? open.map(t => (t.id === from ? tab : t)) : [...open, tab];
     });
-  }, [pathname, label, shortLabel, tabIcon, newTab, replaceTab]);
+  }, [pathname, label, shortLabel, tabIcon, newTab, replaceTab, returnTab]);
 
   // The Dashboard's "Pick up where you left off" card: every page visited (not the Dashboard, a blank New Tab or the
   // redirect to the Dashboard on opening) is remembered for this user, with its tab name, place and icon
@@ -313,7 +339,17 @@ export function AppShell() {
               <NavTier2
                 className={styles.tier2}
                 aria-label={section.label}
-                items={section.pages.filter(p => !p.hidden)}
+                // The page that's open is never disabled (it can be opened from a link, the search or the Helper)
+                items={section.pages
+                  .filter(p => !p.hidden)
+                  .map(({ id, label, icon, needsDatabase }) => ({
+                    id,
+                    label,
+                    icon,
+                    // (nor is Reports once there's one to open)
+                    disabled: !!needsDatabase && noDatabaseYet && id !== pageId && !(id === 'reports' && hasReports),
+                    disabledReason: 'Connect a database first',
+                  }))}
                 value={pageId}
                 onChange={id => navigate(sectionPath(section, id), NEW_TAB_STATE)}
                 variant={tier2Menu.collapsed ? 'collapsed' : 'default'}

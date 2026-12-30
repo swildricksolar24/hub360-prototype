@@ -18,13 +18,6 @@
   margin: 0;
   color: var(--color-gray-text-weak);
 }
-.strong {
-  color: var(--color-gray-text-strong);
-}
-.error {
-  margin: 0;
-  color: var(--color-semantic-text-error);
-}
 
 /* ---------- Numbered section title (inside CardLarge's heading) ---------- */
 .step {
@@ -44,65 +37,33 @@
   color: var(--color-brand-teal-text-strong);
 }
 
-/* ---------- Choice tiles: database types and schemas ---------- */
+/* ---------- Database types (the tile itself is in data-sources/ConnectionFields.module.css) ---------- */
 .types {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-12);
 }
-.schemas {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-12);
-}
-
-/* A Surfaces/Overlay tile around a Volt RadioButton or Checkbox; teal when chosen, as Volt's selected states are */
-.tile {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  min-width: 0;
-  padding: var(--space-12);
-  border-radius: var(--radius-8);
-  background: var(--color-surfaces-overlay);
-  box-shadow: inset 0 0 0 var(--stroke-width-1) var(--color-gray-stroke-disabled);
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-.types .tile {
+.types .typeTile {
   flex-direction: column;
   align-items: flex-start;
-}
-.tile:not([data-disabled]):hover {
-  background: var(--color-gray-fill-hover);
-}
-.tile[data-checked] {
-  background: linear-gradient(var(--color-brand-teal-fill-weaker), var(--color-brand-teal-fill-weaker)) var(--color-surfaces-overlay);
-  box-shadow: inset 0 0 0 var(--stroke-width-2) var(--color-brand-teal-stroke-weak);
-}
-.tile[data-disabled] {
-  background: var(--color-gray-fill-disabled);
-  box-shadow: none;
-  cursor: not-allowed;
 }
 .tileIcon {
   color: var(--color-gray-fill-strong);
 }
-.tile[data-checked] .tileIcon {
+.typeTile[data-checked] .tileIcon {
   color: var(--color-brand-teal-text-strong);
 }
-.tile[data-disabled] .tileIcon {
+.typeTile[data-disabled] .tileIcon {
   color: var(--color-gray-text-disabled);
 }
-.tile > label {
-  min-width: 0;
+/* Focused by the screen once the schemas are found, not reachable with Tab */
+.schemaCard:focus {
+  outline: none;
 }
 
-.schemaLabel {
+.saveRow {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-8);
+  justify-content: flex-end;
 }
 
 /* ---------- Connection fields ---------- */
@@ -163,7 +124,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tile,
   .source {
     transition: none;
   }
@@ -173,9 +133,6 @@
 @media (max-width: 1279px) {
   .types {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .schemas {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -189,8 +146,7 @@
   .aside {
     gap: var(--space-16);
   }
-  .types,
-  .schemas {
+  .types {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .row3,

@@ -11,7 +11,7 @@ export type SidePanelProps = {
 };
 
 /**
- * The 560px right-hand panel of Figma 06 (Panel · Publish report, 16:1995) and 08 (Order drawer, 19:2410), over the
+ * The 560px right-hand panel of Figma 08 (Order drawer, 19:2410), over the
  * page behind Volt's Overlay scrim. Escape or a click on the scrim closes it. Full width on a phone.
  */
 export function SidePanel({ label, onClose, children, className }: SidePanelProps) {

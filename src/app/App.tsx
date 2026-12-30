@@ -18,6 +18,7 @@ import { NewTabPage, SectionPage } from './pages/app/SectionPage';
 import { ForgotPasswordPage, ResetPasswordPage, ResetSuccessPage, VerifyEmailPage } from './pages/auth/PasswordResetPages';
 import { SignInPage } from './pages/auth/SignInPage';
 import { SignUpPage } from './pages/auth/SignUpPage';
+import { DataModelsIndex, NeedsDatabase } from './pages/app/query-builder/frame/NeedsDatabase';
 import { NewQueryStart, QueryBuilderLayout } from './pages/app/query-builder/QueryBuilderLayout';
 import { AppShell } from './shell/AppShell';
 import { DEFAULT_SECTION } from './shell/navigation';
@@ -31,6 +32,7 @@ const PickATable = lazy(() => import('./pages/app/query-builder/screens/03-pick-
 const SetDataRules = lazy(() => import('./pages/app/query-builder/screens/04-set-data-rules'));
 const BuildTheQuery = lazy(() => import('./pages/app/query-builder/screens/05-build-the-query'));
 const PublishTheReport = lazy(() => import('./pages/app/query-builder/screens/06-publish-the-report'));
+const Reports = lazy(() => import('./pages/app/query-builder/screens/ReportsPage'));
 const LiveOrdersTable = lazy(() => import('./pages/app/query-builder/screens/07-live-orders-table'));
 const OrderDetailDrawer = lazy(() => import('./pages/app/query-builder/screens/08-order-detail-drawer'));
 // New Query's own 07 / 08: the report the user published and one of its rows
@@ -88,10 +90,17 @@ export function App() {
               <Route path="query-builder/data-sources" element={<DataSources />} />
               <Route path="query-builder/data-sources/new" element={<ConnectADatabase />} />
               <Route path="query-builder/data-sources/solartopps" element={<PickATable />} />
-              <Route path="query-builder/data-models" element={<Navigate to="order-list" replace />} />
-              <Route path="query-builder/data-models/order-list" element={<SetDataRules />} />
-              <Route path="query-builder/query" element={<BuildTheQuery />} />
-              <Route path="query-builder/query/publish" element={<PublishTheReport />} />
+              <Route path="query-builder/data-models" element={<DataModelsIndex />} />
+              {/* "Connect a database first" until Data Sources has one */}
+              <Route element={<NeedsDatabase />}>
+                <Route path="query-builder/data-models/order-list" element={<SetDataRules />} />
+                <Route path="query-builder/query" element={<BuildTheQuery />} />
+                <Route path="query-builder/query/publish" element={<PublishTheReport />} />
+              </Route>
+              {/* Published reports, and one of them (07) with an order open (08) */}
+              <Route path="query-builder/reports" element={<Reports />} />
+              <Route path="query-builder/reports/:reportId" element={<LiveOrdersTable />} />
+              <Route path="query-builder/reports/:reportId/:orderId" element={<OrderDetailDrawer />} />
               <Route path="query-builder/orders" element={<LiveOrdersTable />} />
               <Route path="query-builder/orders/:orderId" element={<OrderDetailDrawer />} />
             </Route>

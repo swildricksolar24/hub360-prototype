@@ -19,6 +19,8 @@ export type NavPage = {
    * inside the app and keep their tab names.
    */
   hidden?: boolean;
+  /** Disabled in Tier 2 until Data Sources has a connected database (AppShell; useNoDatabaseYet). */
+  needsDatabase?: boolean;
 };
 export type NavSection = { id: string; label: string; icon: string; pages?: NavPage[] };
 
@@ -48,7 +50,7 @@ export const SECTIONS: NavSection[] = [
   { id: 'developer', label: 'Developer', icon: 'monitor' },
   // The Query Builder (Figma "DB" mGnZs7jlgChj7VYOQs93Ph; pages/app/query-builder/). Tier 2 follows the frames on the
   // page "Volt redesign · Data Sources" (38:3456): Data Sources, Data Models, Query Builder, Reports, Query History.
-  // Data Sources is first, so the Tier 1 button lands there. Reports and Query History aren't built yet.
+  // Data Sources is first, so the Tier 1 button lands there. Query History isn't built yet.
   // New Query comes after them (it isn't in the Figma menu). The walkthrough's other screens (01 Navigation, 07–08
   // Orders) are hidden from Tier 2: they open from the Helper and from links in the flow, and keep their tab names.
   {
@@ -64,11 +66,24 @@ export const SECTIONS: NavSection[] = [
         recordLabel: id => ({ new: 'New connection', solartopps: 'Pick a table' })[id],
       },
       // 04
-      { id: 'data-models', label: 'Data Models', icon: 'table', recordLabel: id => (id === 'order-list' ? 'Order list' : undefined) },
+      {
+        id: 'data-models',
+        label: 'Data Models',
+        icon: 'table',
+        needsDatabase: true,
+        recordLabel: id => (id === 'order-list' ? 'Order list' : undefined),
+      },
       // 05–06
-      { id: 'query', label: 'Query Builder', icon: 'filter', recordLabel: id => (id === 'publish' ? 'Publish' : undefined) },
-      { id: 'reports', label: 'Reports', icon: 'reports' },
-      { id: 'query-history', label: 'Query History', icon: 'calendar' },
+      {
+        id: 'query',
+        label: 'Query Builder',
+        icon: 'filter',
+        needsDatabase: true,
+        recordLabel: id => (id === 'publish' ? 'Publish' : undefined),
+      },
+      // The published reports; one opens under it, and its tab goes by its name (AppShell)
+      { id: 'reports', label: 'Reports', icon: 'reports', needsDatabase: true },
+      { id: 'query-history', label: 'Query History', icon: 'calendar', needsDatabase: true },
       // New Query: the flow from an empty workspace, in build order, with the floating Query Builder guide. Its steps
       // open at /app/query-builder/new/<step> (flow.ts newQueryFlow).
       { id: 'new', label: 'New Query', icon: 'plus', recordLabel: id => newQueryLabels[id] },

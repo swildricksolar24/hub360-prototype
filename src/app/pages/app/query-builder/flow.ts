@@ -15,6 +15,9 @@ export const flow: FlowStep[] = [
 /** Query Builder › Data Sources (Figma "Volt redesign · Data Sources", 38:3456): the walkthrough's list of connections, not one of the eight frames */
 export const DATA_SOURCES_PATH = '/app/query-builder/data-sources';
 
+/** Query Builder › Reports: the published reports; each one opens at /reports/<id>, and its orders at /reports/<id>/<order> */
+export const REPORTS_PATH = '/app/query-builder/reports';
+
 export function flowPath(code: string) {
   return flow.find((s) => s.code === code)!.path;
 }
@@ -33,7 +36,7 @@ export type GuideStep = { id: GuideStepId; code: string; title: string; path: st
  * The guide shows step 1 there too, with this hint.
  */
 export const NEW_CONNECTION_PATH = `${NEW_QUERY_PATH}/connect`;
-export const NEW_CONNECTION_HINT = 'Pick PostgreSQL, fill in the connection and credentials, tick the schemas, then choose Test & save.';
+export const NEW_CONNECTION_HINT = 'Pick PostgreSQL, fill in the connection and credentials, then choose Test connection. Tick the schemas it finds and save.';
 
 /**
  * The New Query run (Tier 2 "New Query"): Figma's eight screens in the order you'd build a report from nothing. It

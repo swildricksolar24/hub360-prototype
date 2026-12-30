@@ -192,6 +192,21 @@ Found while pushing, not changed: the leading icon inside Tab Label Default and 
 
 After publishing: the "_Sign In / Shell" file's Modal page got **All Tabs Overview / Light** (1096:1100) and **/ Dark** (1095:806), built from the published Tab Bar (Active Tab = Fourth), Card / Tabs, Outline button, icon button and the Modal Screen* overlay, with an annotation for the behaviour Figma can't show. Card / Tabs' close button was then pinned to the right edge (constraint Right) so it follows narrower cards; after a second publish the Shell screens' cards were replaced with fresh instances (the close sits 32px from the right on the 285px cards).
 
+## Open drop-down outline (2026-12-30)
+
+An open drop-down field had a 2px outline in code while a focused text input has 4px, so the two didn't match side by
+side in a form. The coded field Dropdown now uses the text input's Focus outline (4px Gray Stroke/Weaker) while its menu
+is open. Figma's Focus state already had it, but there was no open state.
+
+Changed in Figma, on Drop Down Button + Label › Default (481:856):
+- New `State=Open` (3791:204): Focus with the chevron up. The page's state labels got an "Open" and now line up with
+  their rows.
+- `State=Required` (2363:179) held a stray second field (a Drop Down Button Medium in Hover) under the real one, so it
+  was 116px tall. It's removed (68px, like the others), and the text is Medium/Semi-Bold in Gray Text/Weak.
+
+Code only: open drop-down *buttons* (`variant="button"` / `"icon"`) keep their 2px outline, which Figma doesn't draw.
+Files that use the library get the changes once the library is published.
+
 ## Token coverage
 
 | Category | Defined | Bound in components | Hardcoded / off-scale |

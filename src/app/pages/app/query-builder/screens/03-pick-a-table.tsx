@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, type BadgeColor } from '../../../../../components/Badge/Badge';
+import { Badge } from '../../../../../components/Badge/Badge';
 import { Button } from '../../../../../components/Button/Button';
 import { ButtonGroup, ButtonGroupItem } from '../../../../../components/ButtonGroup/ButtonGroup';
 import { DataTable, type DataColumn, type DataSort } from '../../../../../components/DataTable/DataTable';
@@ -14,7 +14,7 @@ import { Pipeline } from '../../../../../components/Pipeline/Pipeline';
 import { SearchInput } from '../../../../../components/SearchBar/SearchBar';
 import { Tag } from '../../../../../components/Tag/Tag';
 import { TwoLineCell } from '../../../../../components/TwoLineCell/TwoLineCell';
-import { findTable, schemas, sourceTables, tablesIn, type SchemaName, type SourceTable, type TableStatus } from '../data/sourceTables';
+import { findTable, MODEL_TABLE, schemasSeen, sourceTables, tablesIn, tableStatus, type SchemaName, type SourceTable } from '../data/sourceTables';
 import { PAGE_LOADING, useMarkDone, useRun, useSource } from '../prototype/run';
 import { NotYet } from '../frame/NotYet';
 import { useHelperFlag } from '../../../../shell/helperFlags';
@@ -27,18 +27,9 @@ import styles from './03-pick-a-table.module.css';
 
 /** Columns listed before "+ N more" (Figma shows 9) */
 const VISIBLE_COLUMNS = 9;
-/** The one table the prototype's modeling flow (screen 04) is built for */
-const MODEL_TABLE = 'order_list';
 const DETAIL_ID = 's03-detail';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
-
-/** Figma's status pills (Ready green, Modeled teal, No key amber) as Volt Badge pills; Volt has no teal badge, so Modeled is blue */
-const STATUS: Record<TableStatus, { color: BadgeColor; label: string }> = {
-  ready: { color: 'green', label: 'Ready' },
-  modeled: { color: 'blue', label: 'Modeled' },
-  'no-key': { color: 'amber', label: 'No key' },
-};
 
 const columns: DataColumn[] = [
   /* minWidth holds the longest table name (financial_institution_master) on one line */
@@ -65,9 +56,7 @@ export default function PickATable() {
   const markDone = useMarkDone();
   const source = useSource();
   const loading = useHelperFlag(PAGE_LOADING);
-  // New Query lists only the schemas the chosen database lets Hub 360 see (all three if none of them match)
-  const picked = schemas.filter(s => !source.schemas || source.schemas.includes(s));
-  const shownSchemas = picked.length ? picked : schemas;
+  const shownSchemas = schemasSeen(source.schemas);
   const [savedSchema, setSchema] = useFlowState<SchemaName>('03.schema', 'orders_mgmt');
   const schema = shownSchemas.includes(savedSchema) ? savedSchema : shownSchemas[0];
   const [selected, setSelected] = useFlowState<string>('03.selected', MODEL_TABLE);
@@ -146,7 +135,7 @@ export default function PickATable() {
                   Healthy
                 </Badge>
               }
-              subtitle={`${source.engine} · ${shownSchemas.length} schemas · ${tableCount} tables · synced ${synced}`}
+              subtitle={`${source.engine} · ${shownSchemas.length} ${shownSchemas.length === 1 ? 'schema' : 'schemas'} · ${tableCount} tables · synced ${synced}`}
               actions={
                 <>
                   <Button size="medium" variant="outline" onClick={refresh} disabled={refreshing}>
@@ -217,8 +206,8 @@ export default function PickATable() {
                     recordKey: t.recordKey,
                     fields: t.columns.length,
                     status: (
-                      <Badge shape="pill" color={STATUS[t.status].color}>
-                        {STATUS[t.status].label}
+                      <Badge shape="pill" color={tableStatus[t.status].color}>
+                        {tableStatus[t.status].label}
                       </Badge>
                     ),
                     action: (

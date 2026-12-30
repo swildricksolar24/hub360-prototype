@@ -28,8 +28,10 @@ export const Playground: Story = {
   decorators: [Story => <div style={{ maxWidth: 360, minHeight: 380 }}><Story /></div>],
 };
 
-const LABEL_STATES = ['Default', 'Default - Light', 'Hover', 'Press', 'Focus', 'Error', 'Disabled', 'Required'] as const;
+/** Open comes last: its menu hangs below the field */
+const LABEL_STATES = ['Default', 'Default - Light', 'Hover', 'Press', 'Focus', 'Error', 'Disabled', 'Required', 'Open'] as const;
 
+/** Open keeps the field's 4px Focus outline (Gray Stroke/Weaker, as a focused Text Input) while the menu shows. */
 export const LabelDefault: Story = {
   render: args => (
     <DropdownStateGrid
@@ -37,14 +39,18 @@ export const LabelDefault: Story = {
       cellWidth={360}
       states={LABEL_STATES}
       render={state => (
-        <Dropdown
-          {...args}
-          variant="field"
-          light={state === 'Default - Light'}
-          error={state === 'Error'}
-          disabled={state === 'Disabled'}
-          required={state === 'Required'}
-        />
+        // Open reserves room for its menu, which is absolutely positioned
+        <div style={{ minHeight: state === 'Open' ? 400 : undefined }}>
+          <Dropdown
+            {...args}
+            variant="field"
+            light={state === 'Default - Light'}
+            error={state === 'Error'}
+            disabled={state === 'Disabled'}
+            required={state === 'Required'}
+            defaultOpen={state === 'Open'}
+          />
+        </div>
       )}
     />
   ),

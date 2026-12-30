@@ -1,4 +1,4 @@
-/* 05 · Build the query (Figma DB 15:1361): Data models | canvas + results | Query settings */
+/* 05 · Build the query (Figma DB 15:1361), our layout: Data models | canvas, then filter and sort, then results */
 
 .titleButton {
   padding: 0;
@@ -30,104 +30,125 @@
 
 .workspace {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr) 300px; /* Figma DB columns (220 / 260) widened for Volt controls; no token */
-  grid-template-areas: 'models center settings';
-  align-items: start;
-  gap: var(--space-16);
+  grid-template-columns: 280px minmax(0, 1fr); /* layout width; no token */
+  gap: var(--space-20);
 }
-.models {
-  grid-area: models;
-}
-.center {
-  grid-area: center;
-}
-.settings {
-  grid-area: settings;
-}
-/* Volt's controls are larger than the Figma DB ones: below 1600px Query settings moves under Data models, so the canvas
-   keeps room for two cards side by side */
-@media (max-width: 1599px) {
+/* Smaller windows: a slimmer list, so two cards still fit the canvas side by side at 1280px */
+@media (max-width: 1399px) {
   .workspace {
-    grid-template-columns: 280px minmax(0, 1fr); /* no token */
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      'models center'
-      'settings center';
+    grid-template-columns: 240px minmax(0, 1fr); /* layout width; no token */
+    gap: var(--space-16);
   }
 }
-
-/* ---------- Data models ---------- */
-.models,
-.settings {
-  gap: var(--space-12);
-  padding: var(--space-16);
-}
-.sources {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.source {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.sourceButton,
-.model {
-  justify-content: flex-start;
-}
-.sourceLabel {
-  display: inline-flex;
-  flex: 1;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-8);
-}
-.model {
-  padding-left: var(--space-32);
-  cursor: grab;
-}
-.model > :first-child {
-  flex: 1;
-  text-align: start;
-}
-.empty {
-  margin: 0;
-  color: var(--color-gray-text-weak);
-}
-
-/* ---------- Canvas and results ---------- */
-.center {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-16);
-  min-width: 0;
-}
+/* White boxes on the gray shell, as hub360 pages do */
 .panel {
   display: flex;
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
   border-radius: var(--radius-12);
-  /* white boxes on the gray shell, as hub360 pages do */
   background: var(--color-surfaces-overlay);
 }
 
+/* ---------- Data models ---------- */
+.models {
+  contain: size; /* as tall as the canvas beside it, whatever its list holds; the list scrolls */
+}
+.modelsHead {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-20) var(--space-16) var(--space-12);
+}
+.heading {
+  margin: 0;
+  color: var(--color-gray-text-strong);
+}
+.sources {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-4) var(--space-16) var(--space-16);
+  overflow-y: auto;
+}
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.sourceButton,
+.model {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-8);
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+.sourceButton {
+  padding: var(--space-8) var(--space-4);
+  color: var(--color-gray-text-weak);
+}
+.model {
+  padding: var(--space-8) var(--space-12);
+  color: var(--color-gray-text-strong);
+  cursor: grab;
+}
+.sourceButton:hover,
+.model:hover {
+  background: var(--color-gray-fill-hover);
+}
+.model[aria-pressed='true'] {
+  background: var(--color-brand-teal-fill-weaker);
+  box-shadow: inset 0 0 0 var(--stroke-width-1) var(--color-brand-teal-stroke-weak);
+}
+.sourceButton:focus-visible,
+.model:focus-visible {
+  outline: var(--stroke-width-2) solid var(--color-brand-teal-stroke-strong);
+  outline-offset: calc(var(--stroke-width-2) * -1);
+}
+.rowLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sourceCount {
+  padding-right: var(--space-8);
+}
+.empty {
+  margin: 0;
+  color: var(--color-gray-text-weak);
+}
+
+/* ---------- Canvas ---------- */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8);
-  padding: var(--space-8) var(--space-12);
+  padding: var(--space-8) var(--space-16);
   box-shadow: inset 0 calc(var(--stroke-width-1) * -1) 0 0 var(--color-gray-stroke-weaker);
 }
-.spacer {
-  flex: 1;
+.runActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  margin-left: auto;
 }
 
 .canvas {
   position: relative;
-  height: 400px; /* Figma DB canvas height (360) plus Volt's taller rows; no token */
+  height: 360px; /* Figma DB canvas height; no token */
   overflow: auto;
   background-color: var(--color-surfaces-sunken);
   /* Figma's dotted canvas grid */
@@ -155,6 +176,8 @@
 }
 .join {
   position: absolute;
+  border-radius: var(--radius-40);
+  background: var(--color-surfaces-sunken); /* the Chip's fill is see-through; keeps the line out of its label */
   transform: translate(-50%, -50%);
 }
 .dropzone {
@@ -167,6 +190,7 @@
   padding: var(--space-24) var(--space-16);
   border: var(--stroke-width-2) dashed var(--color-gray-stroke-weak);
   border-radius: var(--radius-12);
+  background: var(--color-surfaces-sunken); /* hides the dots behind its text */
   color: var(--color-gray-text-weak);
   text-align: center;
 }
@@ -180,7 +204,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-8);
-  height: 400px; /* same as the canvas */
+  height: 360px; /* same as the canvas */
   padding: var(--space-16);
   overflow: auto;
   background: var(--color-surfaces-sunken);
@@ -191,97 +215,123 @@
   color: var(--color-gray-text-strong);
 }
 
+/* ---------- Filter, sort and limit ---------- */
+.refine,
+.resultsPanel {
+  scroll-margin-block: var(--space-20); /* room round it when it's scrolled into view */
+}
+.refine {
+  gap: var(--space-16);
+  padding: var(--space-16) var(--space-20) var(--space-20);
+  overflow: visible; /* the menus open past the card */
+}
+.refineRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-16) var(--space-20);
+}
+.filters {
+  display: flex;
+  flex: 1 1 380px; /* layout width; no token */
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.filtersLabel {
+  color: var(--color-gray-text-strong);
+}
+.filterList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+}
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.filterChip {
+  min-width: 0;
+}
+.sort {
+  flex: 0 1 240px; /* layout width; no token */
+}
+.limit {
+  flex: 0 1 200px; /* layout width; no token */
+}
+/* FilterEditor is a column; here its fields sit side by side. Doubled class: outranks its own styles */
+.filterForm.filterForm {
+  flex-flow: row wrap;
+  align-items: flex-end;
+  gap: var(--space-12);
+  padding: var(--space-16);
+}
+.filterForm > * {
+  flex: 1 1 180px; /* layout width; no token */
+  min-width: 0;
+}
+.filterForm > :last-child {
+  flex: none;
+  align-items: center;
+  min-height: 44px; /* the fields' height, so the buttons line up with them */
+}
+
+/* ---------- Results ---------- */
 .resultsHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-8);
-  padding: var(--space-4) var(--space-12) 0;
+  gap: var(--space-8) var(--space-16);
+  min-height: 60px; /* the Run again button's height with its padding, so it doesn't push the table down */
+  padding: var(--space-8) var(--space-20);
 }
 .tabs {
   min-width: 0;
 }
-.tabLabel {
+.tabLabel,
+.stale {
   display: inline-flex;
   align-items: center;
   gap: var(--space-8);
 }
+.stale {
+  gap: var(--space-12);
+  color: var(--color-gray-text-strong);
+}
 .runMeta {
   color: var(--color-gray-text-weak);
 }
-.runMeta[data-stale] {
-  color: var(--color-semantic-text-warning);
-}
 .results {
-  max-height: 320px; /* a few rows under the canvas, as in Figma; scrolls for the rest */
-  padding: var(--space-12);
-  overflow: auto;
-}
-.results[data-stale] {
-  opacity: 0.6;
-}
-
-/* ---------- Query settings ---------- */
-.section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
-  padding-bottom: var(--space-12);
-  box-shadow: inset 0 calc(var(--stroke-width-1) * -1) 0 0 var(--color-gray-stroke-weaker);
+  gap: var(--space-12);
+  padding: 0 var(--space-20) var(--space-20);
 }
-.section:last-child {
-  padding-bottom: 0;
-  box-shadow: none;
+.results[data-stale] > :first-child {
+  opacity: 0.6;
 }
-.sectionHead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
+.noResults {
   margin: 0;
-  color: var(--color-gray-text-strong);
-}
-.sectionMeta {
-  margin-left: auto;
+  padding: var(--space-32) var(--space-16);
   color: var(--color-gray-text-weak);
-}
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-.fieldTag {
-  pointer-events: none;
-}
-.filter {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-.filterChip {
-  min-width: 0;
-}
-.addFilter {
-  align-self: flex-start;
+  text-align: center;
 }
 
 /* ---------- Phone view ---------- */
 @media (max-width: 899px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    grid-template-areas:
-      'models'
-      'center'
-      'settings';
+  }
+  .models {
+    contain: none;
   }
   .canvas,
   .sql {
-    height: 360px; /* no token */
-  }
-  .toolbar .spacer {
-    flex-basis: 100%;
-    height: 0;
+    height: 320px; /* no token */
   }
 }
 

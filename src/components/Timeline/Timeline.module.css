@@ -25,6 +25,29 @@
   line-height: var(--line-height-medium);
 }
 
+/* A clickable step (not in Figma): the same marker over its label, as one button; the hover is the Pipeline's */
+.button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-4);
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.button:focus-visible {
+  outline: var(--stroke-width-2) solid var(--color-brand-teal-stroke-strong);
+  outline-offset: var(--space-4);
+}
+.step .button:hover .label {
+  color: var(--color-brand-teal-text-strong);
+}
+
 /* ---------- connector ---------- */
 .connector {
   display: block;

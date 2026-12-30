@@ -1,0 +1,99 @@
+/* Shared by Connect a database (02) and the Add database connection dialog. */
+.weak {
+  color: var(--color-gray-text-weak);
+}
+.strong {
+  color: var(--color-gray-text-strong);
+}
+.error {
+  margin: 0;
+  color: var(--color-semantic-text-error);
+}
+
+/* ---------- Advanced: port and TLS mode ---------- */
+.advanced {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+.advancedHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+.advancedFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-16);
+}
+.advancedFields[hidden] {
+  display: none;
+}
+
+/* ---------- Schema tiles ---------- */
+.schemas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+.schemaLabel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-8);
+}
+
+/*
+ * A Surfaces/Overlay tile around a Volt RadioButton or Checkbox (02's database types and the schemas); teal when
+ * chosen, as Volt's selected states are
+ */
+.tile {
+  position: relative; /* holds the hidden native input, which would otherwise scroll the app shell when focused */
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-12);
+  border-radius: var(--radius-8);
+  background: var(--color-surfaces-overlay);
+  box-shadow: inset 0 0 0 var(--stroke-width-1) var(--color-gray-stroke-disabled);
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.tile:not([data-disabled]):hover {
+  background: var(--color-gray-fill-hover);
+}
+.tile[data-checked] {
+  background: linear-gradient(var(--color-brand-teal-fill-weaker), var(--color-brand-teal-fill-weaker)) var(--color-surfaces-overlay);
+  box-shadow: inset 0 0 0 var(--stroke-width-2) var(--color-brand-teal-stroke-weak);
+}
+.tile[data-disabled] {
+  background: var(--color-gray-fill-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.tile > label {
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+}
+
+/* ---------- Narrower desktop ---------- */
+@media (max-width: 1279px) {
+  .schemas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Phone view ---------- */
+@media (max-width: 899px) {
+  .advancedFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

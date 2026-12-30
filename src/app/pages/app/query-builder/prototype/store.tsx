@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 /**
  * Prototype state shared across screens, kept in sessionStorage so a reload keeps what the user did.
@@ -22,6 +22,8 @@ export type FillIn = { label: string; apply: () => void };
 export const WALKTHROUGH_STORAGE = 'qb-prototype';
 export const NEW_QUERY_STORAGE = 'qb-new-query';
 const Ctx = createContext<Store | null>(null);
+/** Sent on window whenever a run's data is saved */
+const SAVED_EVENT = 'qb-prototype-saved';
 
 function load(storageKey: string): Record<string, unknown> {
   try {
@@ -38,6 +40,7 @@ export function PrototypeProvider({ storageKey = WALKTHROUGH_STORAGE, children }
 
   useEffect(() => {
     sessionStorage.setItem(storageKey, JSON.stringify(values));
+    window.dispatchEvent(new Event(SAVED_EVENT));
   }, [storageKey, values]);
 
   const set = useCallback((key: string, value: unknown) => setValues((v) => ({ ...v, [key]: value })), []);
@@ -104,6 +107,28 @@ export function useFlowState<T>(key: string, initial: T | (() => T)) {
     [key, set],
   );
   return [value, setValue] as const;
+}
+
+const onSaved = (listener: () => void) => {
+  window.addEventListener(SAVED_EVENT, listener);
+  return () => window.removeEventListener(SAVED_EVENT, listener);
+};
+
+/**
+ * Something worked out from a run's saved data, for the app shell, which sits outside PrototypeProvider. `read` returns
+ * a plain value (a boolean, a string), so the shell only renders again when it changes.
+ */
+export function useSavedFlow<T extends string | number | boolean>(storageKey: string, read: (values: Record<string, unknown>) => T) {
+  return useSyncExternalStore(onSaved, () => read(load(storageKey)));
+}
+
+/**
+ * Changes a value of the run that isn't on screen (New Query adding to the walkthrough's Data Sources). Not for the run
+ * that is: its PrototypeProvider holds the values and would save over this.
+ */
+export function patchSavedFlow(storageKey: string, update: (values: Record<string, unknown>) => Record<string, unknown>) {
+  sessionStorage.setItem(storageKey, JSON.stringify(update(load(storageKey))));
+  window.dispatchEvent(new Event(SAVED_EVENT));
 }
 
 /** Clears every useFlowState value of this run (Helper → Reset, the guide's Start over). */

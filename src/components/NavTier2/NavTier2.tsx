@@ -1,7 +1,14 @@
 import { SideMenuButton } from '../SideMenuButton/SideMenuButton';
 import styles from './NavTier2.module.css';
 
-export type NavTier2Item = { id: string; label: string; icon: string; disabled?: boolean };
+export type NavTier2Item = {
+  id: string;
+  label: string;
+  icon: string;
+  disabled?: boolean;
+  /** Why a disabled item is off, e.g. "Connect a database first": its browser tooltip (after the label when collapsed). */
+  disabledReason?: string;
+};
 
 export type NavTier2Variant = 'default' | 'collapsed' | 'label';
 
@@ -41,6 +48,10 @@ export function NavTier2({ items, value, onChange, variant = 'default', iconSize
               label={item.label}
               selected={item.id === value}
               disabled={item.disabled}
+              {...(item.disabled &&
+                item.disabledReason && {
+                  title: variant === 'collapsed' ? `${item.label}: ${item.disabledReason}` : item.disabledReason,
+                })}
               onClick={() => onChange?.(item.id)}
             />
           </li>

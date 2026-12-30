@@ -186,6 +186,11 @@
   --ring: var(--color-gray-stroke-weaker);
   --ring-w: var(--stroke-width-2);
 }
+/* Figma field State=Open: the gray 4px outline of a focused TextInput (required ones too), as the two sit side by side */
+.dropdown[data-variant='field']:not([data-selected]) .trigger[aria-expanded='true'] {
+  --ring: var(--color-gray-stroke-weaker);
+  --ring-w: var(--stroke-width-4);
+}
 /* Required: the same teal line as a required TextInput (Brand Teal Stroke/Weak, as in Figma) */
 .dropdown[data-required] .trigger {
   --ring: var(--color-brand-teal-stroke-weak);

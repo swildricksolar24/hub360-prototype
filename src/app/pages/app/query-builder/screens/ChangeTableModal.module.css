@@ -1,0 +1,61 @@
+/* Change table dialog (04's Source step): schemas and search over a scrolling list of tables */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-width: 0;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.search {
+  flex: 1 1 200px; /* layout width; no token */
+  min-width: 0;
+}
+.weak {
+  margin: 0;
+  color: var(--color-gray-text-weak);
+}
+
+/* One height whatever the schema or search, so the dialog doesn't jump; about five and a half rows, to show it scrolls */
+.list {
+  height: min(340px, 40vh); /* layout height; no token */
+  overflow-y: auto;
+  border-radius: var(--radius-8);
+  border: var(--stroke-width-1) solid var(--color-gray-stroke-weaker); /* not an inset shadow: the scrollbar would cover it */
+}
+.list:focus-visible {
+  outline: var(--stroke-width-2) solid var(--color-brand-teal-stroke-strong);
+  outline-offset: var(--space-2);
+}
+.row {
+  position: relative; /* holds the radio's hidden input inside the scrolling list */
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-12) var(--space-16);
+}
+.row + .row {
+  border-top: var(--stroke-width-1) solid var(--color-gray-stroke-disabled);
+}
+.radio {
+  flex: 1;
+  min-width: 0;
+}
+.fields {
+  flex: none;
+}
+.status {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  width: var(--space-80);
+}
+.empty {
+  padding: var(--space-24);
+  text-align: center;
+}

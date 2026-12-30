@@ -1,13 +1,12 @@
 /*
- * 05 · Build the query (Figma DB 15:1361), on Volt. The visual query builder: pick models, join them on the canvas,
- * tick fields, set filters / sort / row limit, run a preview against the sample data, read the SQL.
+ * 05 · Build the query (Figma DB 15:1361), on Volt, in our own layout. The page reads in the order you work: pick models
+ * and join them on the canvas, filter / sort / limit the rows in the bar under it, then see the results full width.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '../../../../../components/Badge/Badge';
 import { Button } from '../../../../../components/Button/Button';
 import { ButtonGroup, ButtonGroupItem } from '../../../../../components/ButtonGroup/ButtonGroup';
-import { Card } from '../../../../../components/Card/Card';
 import { Chip } from '../../../../../components/Chip/Chip';
 import { ContextMenu } from '../../../../../components/ContextMenu/ContextMenu';
 import { DataTable, type DataColumn } from '../../../../../components/DataTable/DataTable';
@@ -19,8 +18,8 @@ import { ModelCard } from '../../../../../components/ModelCard/ModelCard';
 import { Pipeline } from '../../../../../components/Pipeline/Pipeline';
 import { SearchBar } from '../../../../../components/SearchBar/SearchBar';
 import { Tabs } from '../../../../../components/Tabs/Tabs';
-import { Tag } from '../../../../../components/Tag/Tag';
 import { TextInput } from '../../../../../components/TextInput/TextInput';
+import { Pager, useTableControls } from '../../inventory/record/tableKit';
 import { distinctValues, hasSampleData, models, sources, type FieldType } from '../data/queryModels';
 import {
   MAX_MODELS,
@@ -28,6 +27,7 @@ import {
   canJoin,
   canvasSlots,
   fieldLabel,
+  fieldType,
   figmaQuery,
   filterComplete,
   filterLabel,
@@ -56,7 +56,12 @@ import { Page, PageHeader } from '../frame/Page';
 import styles from './05-build-the-query.module.css';
 
 const PREVIEW_ROWS = 100;
-const VISIBLE_CHIPS = 8;
+
+/** Scrolls the page just enough to show a card */
+const showCard = (el: HTMLElement | null) => {
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+};
 /** The New Query run's one data source: the database the user connected */
 const NEW_SOURCE = 'new-query-source';
 const NO_FILL_INS: FillIn[] = [];
@@ -74,8 +79,8 @@ const openOrdersQuery = (): Query => ({
 });
 /** ModelCard's width (ModelCard.module.css), for routing the join lines */
 const CARD_WIDTH = 240;
-/** Canvas slots from the engine (Figma positions), spread out for Volt's wider cards */
-const slot = (i: number) => ({ x: canvasSlots[i].x === 32 ? 32 : canvasSlots[i].x + 40, y: canvasSlots[i].y + (i === 2 ? 60 : 0) });
+/** Canvas slots from the engine (Figma positions), the third a little lower for Volt's taller cards */
+const slot = (i: number) => ({ x: canvasSlots[i].x, y: canvasSlots[i].y + (i === 2 ? 20 : 0) });
 
 type Run = { at: number; mode: 'Preview' | 'Background'; rows: number; ms: number };
 type ResultRow = Record<string, string | number | null> & { id: string };
@@ -130,13 +135,11 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
     runs.length ? { ...runQuery(query, PREVIEW_ROWS), ms: runs[0].ms } : { rows: [], total: 0, ms: 0 },
   );
   const [ranSignature, setRanSignature] = useState(() => signature(query));
-  const [ranSql, setRanSql] = useState(() => toSql(query, PREVIEW_ROWS));
   const [running, setRunning] = useState(false);
   const [mode, setMode] = useState<'visual' | 'sql'>('visual');
   const [tab, setTab] = useState('results');
   const [search, setSearch] = useState('');
   const [openSources, setOpenSources] = useState<Record<string, boolean>>({ 'solartopps-test': true, [NEW_SOURCE]: true });
-  const [chipsExpanded, setChipsExpanded] = useState(false);
   const [editing, setEditing] = useState<string | null>(null); // filter id or 'new'
   const [renaming, setRenaming] = useState(false);
   const [openMenu, setOpenMenu] = useState(false);
@@ -161,8 +164,29 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
     : sources;
 
   /* ---------- run ---------- */
+  /* Run preview brings the results into view: they're under the canvas, off the bottom of a smaller window */
+  const resultsRef = useRef<HTMLElement>(null);
+  const reveal = useRef(false);
+  useEffect(() => {
+    if (!reveal.current) return;
+    reveal.current = false;
+    showCard(resultsRef.current);
+  }, [result]);
+
+  /* The filter form opens under the filter bar: bring it into view too */
+  const refineRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (editing) showCard(refineRef.current);
+  }, [editing]);
+
+  const runPreview = () => {
+    reveal.current = true;
+    run();
+  };
+
   const run = (q: Query = query) => {
     if (!(q.models.length > 0 && q.fields.length > 0)) {
+      reveal.current = false;
       showToast('Tick at least one field to run the query', { type: 'caution' });
       return;
     }
@@ -171,10 +195,10 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
       const r = runQuery(q, PREVIEW_ROWS);
       setResult(r);
       setRanSignature(signature(q));
-      setRanSql(toSql(q, PREVIEW_ROWS));
       setRuns(rs => [{ at: Date.now(), mode: 'Preview' as const, rows: r.rows.length, ms: r.ms }, ...rs].slice(0, 20));
       setRunning(false);
       setTab('results');
+      table.setPage(1);
     }, 450);
   };
 
@@ -195,7 +219,6 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
   const loadQuery = (q: Query, runIt = true) => {
     setQueryState(q);
     setEditing(null);
-    setChipsExpanded(false);
     if (runIt) run(q);
   };
 
@@ -354,18 +377,6 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
     setEditing(null);
   };
 
-  const filterEditor = (initial?: { field: string; op: string; value: string }, key?: string) => (
-    <FilterEditor
-      key={key}
-      fields={filterFields}
-      opsFor={t => opsFor(t as FieldType)}
-      valuesFor={ref => distinctValues(splitRef(ref).model, splitRef(ref).field)}
-      initial={initial}
-      onApply={applyFilter}
-      onCancel={() => setEditing(null)}
-    />
-  );
-
   /* ---------- fill-ins ---------- */
   const fillIns = useMemo<FillIn[]>(
     () =>
@@ -377,19 +388,25 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
           ],
     [fresh],
   );
-  // Under 06's panel the panel's own fill-ins are the ones to use
+  // Under 06's dialog the dialog's own fill-ins are the ones to use
   useFillIns('05', overlay ? NO_FILL_INS : fillIns);
 
   /* ---------- results ---------- */
-  const resultFields: FieldRef[] = stale ? JSON.parse(ranSignature).f : query.fields;
-  const resultColumns: DataColumn[] = resultFields.map(ref => ({ key: ref, label: fieldLabel(ref, query), width: 'fill', minWidth: 96 }));
+  const ranFields: FieldRef[] = JSON.parse(ranSignature).f;
+  const resultFields = stale ? ranFields : query.fields;
+  /* A new blank query hasn't run yet, even when the one before it has */
+  const hasRun = Boolean(lastRun) && ranFields.length > 0;
+  const resultColumns: DataColumn[] = resultFields.map(ref => ({ key: ref, label: fieldLabel(ref, query), width: 'fill', minWidth: fieldType(ref) === 'int' ? 72 : 104 }));
   const resultRows: ResultRow[] = result.rows.map((r, i) => ({ ...r, id: String(i) }));
+  const table = useTableControls(resultRows, {
+    search: () => '',
+    sortValue: (r, key) => r[key] ?? '',
+  });
   const historyRows = runs.map((r, i) => ({ id: String(i), ...r }));
 
   const modelCount = query.models.length;
-  const meta = `${modelCount} model${modelCount === 1 ? '' : 's'} · ${lastRun ? `last run ${ago(lastRun.at)}` : 'not run yet'}`;
-  const chips = chipsExpanded ? query.fields : query.fields.slice(0, VISIBLE_CHIPS);
-  const hiddenChips = query.fields.length - VISIBLE_CHIPS;
+  const fieldCount = query.fields.length;
+  const meta = `${modelCount} model${modelCount === 1 ? '' : 's'} · ${fieldCount} field${fieldCount === 1 ? '' : 's'} · ${hasRun ? `last run ${ago(lastRun.at)}` : 'not run yet'}`;
   const searchTerm = search.trim().toLowerCase();
   const matches = (m: { label: string; key: string }) => !searchTerm || m.label.toLowerCase().includes(searchTerm) || m.key.includes(searchTerm);
   const validity = valid ? 'Valid query' : modelCount === 0 ? 'Empty query' : query.fields.length === 0 ? 'No fields selected' : 'Incomplete filter';
@@ -399,7 +416,6 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
     loadQuery(blank, false);
     setResult({ rows: [], total: 0, ms: 0 });
     setRanSignature(signature(blank));
-    setRanSql(toSql(blank));
   };
 
   return (
@@ -467,8 +483,8 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
                   )}
                 </div>
               )}
-              <Button size="medium" variant="outline" onClick={newQuery}>
-                + New query
+              <Button size="medium" variant="outline" icon="plus" onClick={newQuery}>
+                New query
               </Button>
               <Button
                 size="medium"
@@ -491,15 +507,20 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
 
         <div className={styles.workspace}>
           {/* ---------- Data models ---------- */}
-          <Card mode="title" title="Data models" headingLevel={2} className={styles.models}>
-            <SearchBar placeholder="Search models" value={search} onChange={setSearch} />
+          <section className={`${styles.panel} ${styles.models}`} aria-labelledby="s05-models">
+            <div className={styles.modelsHead}>
+              <h2 id="s05-models" className={`text-large-bold ${styles.heading}`}>
+                Data models
+              </h2>
+              <SearchBar placeholder="Search models" value={search} onChange={setSearch} />
+            </div>
             <div className={styles.sources}>
               {fresh && shownSources[0].models.length === 0 && (
                 <div className={styles.noModels}>
                   <p className={`text-small-regular ${styles.empty}`}>
                     No published models yet. Publish one on Set data rules and it shows up here.
                   </p>
-                  <Button size="small" variant="text" icon="arrow-left" onClick={() => navigate(to('04'))}>
+                  <Button size="medium" variant="outline" icon="arrow-left" onClick={() => navigate(to('04'))}>
                     Set data rules
                   </Button>
                 </div>
@@ -510,36 +531,26 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
                 const open = searchTerm ? true : Boolean(openSources[source.key]);
                 return (
                   <div key={source.key} className={styles.source}>
-                    <Button
-                      size="small"
-                      variant="text"
-                      block
-                      icon={open ? 'chevron-down' : 'chevron-right'}
+                    <button
+                      type="button"
                       aria-expanded={open}
-                      className={styles.sourceButton}
+                      className={`text-small-semi-bold ${styles.sourceButton}`}
                       onClick={() => setOpenSources(s => ({ ...s, [source.key]: !open }))}
                     >
-                      <span className={styles.sourceLabel}>
-                        {source.label}
-                        <Badge shape="pill" color="black">
-                          {source.models.length}
-                        </Badge>
-                      </span>
-                    </Button>
+                      <Icon name={open ? 'chevron-down' : 'chevron-right'} size={20} color="currentColor" />
+                      <span className={styles.rowLabel}>{source.label}</span>
+                      <span className={styles.sourceCount}>{source.models.length}</span>
+                    </button>
                     {open &&
                       list.map(m => {
                         const inQuery = onCanvas.includes(m.key);
                         return (
-                          <Button
+                          <button
                             key={m.key}
-                            size="small"
-                            variant="text"
-                            block
-                            icon={inQuery ? 'check' : 'plus'}
-                            iconPosition="right"
-                            selected={inQuery}
+                            type="button"
+                            aria-pressed={inQuery}
                             title={inQuery ? `Remove ${m.label} from the query` : `Add ${m.label} to the query`}
-                            className={styles.model}
+                            className={`text-medium-regular ${styles.model}`}
                             draggable
                             onDragStart={e => {
                               e.dataTransfer.setData('text/qb-model', m.key);
@@ -547,8 +558,10 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
                             }}
                             onClick={() => toggleModel(m.key)}
                           >
-                            {m.label}
-                          </Button>
+                            <Icon name="table" size={20} color="currentColor" />
+                            <span className={styles.rowLabel}>{m.label}</span>
+                            <Icon name={inQuery ? 'check' : 'plus'} size={20} color="currentColor" />
+                          </button>
                         );
                       })}
                   </div>
@@ -556,94 +569,26 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
               })}
               {searchTerm && shownSources.every(s => !s.models.some(matches)) && <p className={`text-small-regular ${styles.empty}`}>No models match “{search}”</p>}
             </div>
-          </Card>
+          </section>
 
-          {/* ---------- Canvas + results ---------- */}
-          <div className={styles.center}>
-            <section className={styles.panel} aria-label="Query canvas">
-              <div className={styles.toolbar}>
-                <ButtonGroup size="small" aria-label="Editor">
-                  <ButtonGroupItem aria-pressed={mode === 'visual'} onClick={() => setMode('visual')}>
-                    Visual
-                  </ButtonGroupItem>
-                  <ButtonGroupItem aria-pressed={mode === 'sql'} onClick={() => setMode('sql')}>
-                    SQL
-                  </ButtonGroupItem>
-                </ButtonGroup>
-                <Badge shape="pill" color={valid ? 'green' : modelCount ? 'red' : 'black'}>
-                  {validity}
-                </Badge>
-                <span className={styles.spacer} />
-                <Button size="small" variant="text" onClick={runInBackground}>
-                  Run in background
-                </Button>
-                <Button size="small" variant="brand" onClick={() => run()} disabled={running}>
-                  {running ? 'Running…' : '▶  Run preview'}
-                </Button>
-              </div>
-
-              {mode === 'visual' ? (
-                <div
-                  ref={canvasRef}
-                  className={styles.canvas}
-                  data-drop={dropActive || undefined}
-                  onDragOver={e => {
-                    if (e.dataTransfer.types.includes('text/qb-model')) {
-                      e.preventDefault();
-                      setDropActive(true);
-                    }
-                  }}
-                  onDragLeave={e => {
-                    if (e.currentTarget === e.target) setDropActive(false);
-                  }}
-                  onDrop={onDrop}
-                >
-                  <svg className={styles.lines} aria-hidden>
-                    {lines.map(l => (
-                      <path key={l.key} d={l.d} />
-                    ))}
-                  </svg>
-                  {query.models.map(m => {
-                    const p = pos(m.key);
-                    return (
-                      <div key={m.key} data-model={m.key} className={styles.cardSlot} style={{ left: p.x, top: p.y }}>
-                        <ModelCard
-                          name={m.key}
-                          dragging={drag?.key === m.key}
-                          onDragStart={e => startCardDrag(m.key, e)}
-                          onRemove={() => removeModel(m.key)}
-                          onToggleField={name => toggleField(`${m.key}.${name}`)}
-                          fields={models[m.key].fields
-                            .filter(f => !f.system)
-                            .map(f => ({
-                              name: f.name,
-                              type: f.type,
-                              selected: query.fields.includes(`${m.key}.${f.name}`),
-                              isKey: keyFields.has(`${m.key}.${f.name}`),
-                            }))}
-                        />
-                      </div>
-                    );
-                  })}
-                  {lines.map(l => (
-                    <div key={l.key} className={styles.join} style={{ left: l.cx, top: l.cy }}>
-                      <Chip size="small" icon="link-add" iconPosition="left" title="Change join type" onClick={() => cycleJoin(l.key)}>
-                        {joinLabels[query.joins[l.key] ?? 'inner']}
-                      </Chip>
-                    </div>
-                  ))}
-                  {modelCount < MAX_MODELS && (
-                    <div ref={dropzoneRef} className={styles.dropzone} style={{ left: slot(modelCount).x, top: slot(modelCount).y }}>
-                      <Icon name="plus" size={20} color="currentColor" />
-                      <span className="text-small-semi-bold">{modelCount === 0 ? 'Drag a model here to start the query' : 'Drag a model here to join it'}</span>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className={styles.sql}>
-                  <pre className={`text-small-regular ${styles.code}`}>{toSql(query)}</pre>
+          {/* ---------- Canvas ---------- */}
+          <section className={styles.panel} aria-label="Query canvas">
+            <div className={styles.toolbar}>
+              <ButtonGroup size="medium" aria-label="Editor">
+                <ButtonGroupItem aria-pressed={mode === 'visual'} onClick={() => setMode('visual')}>
+                  Visual
+                </ButtonGroupItem>
+                <ButtonGroupItem aria-pressed={mode === 'sql'} onClick={() => setMode('sql')}>
+                  SQL
+                </ButtonGroupItem>
+              </ButtonGroup>
+              <Badge shape="pill" color={valid ? 'green' : modelCount ? 'red' : 'black'}>
+                {validity}
+              </Badge>
+              <div className={styles.runActions}>
+                {mode === 'sql' && (
                   <Button
-                    size="small"
+                    size="medium"
                     variant="text"
                     icon="document"
                     onClick={() => {
@@ -653,161 +598,236 @@ export function BuildTheQueryScreen({ overlay }: { overlay?: ReactNode }) {
                   >
                     Copy SQL
                   </Button>
-                </div>
-              )}
-            </section>
-
-            <section className={styles.panel} aria-label="Results">
-              <div className={styles.resultsHead}>
-                <Tabs
-                  size="tiny"
-                  aria-label="Results"
-                  value={tab}
-                  onChange={setTab}
-                  className={styles.tabs}
-                  items={[
-                    {
-                      id: 'results',
-                      label: (
-                        <span className={styles.tabLabel}>
-                          Results
-                          <Badge shape="pill" color="black">
-                            {result.rows.length}
-                          </Badge>
-                        </span>
-                      ),
-                    },
-                    { id: 'sql', label: 'SQL' },
-                    { id: 'history', label: 'Run history' },
-                  ]}
-                />
-                <span className={`text-small-regular ${styles.runMeta}`} data-stale={(stale && lastRun) || undefined}>
-                  {stale && lastRun ? 'Query changed · run preview to refresh' : lastRun ? `Preview · ${result.rows.length} rows · ${result.ms} ms` : 'Not run yet'}
-                </span>
-              </div>
-              <div className={styles.results} data-stale={stale || undefined}>
-                {tab === 'results' && (
-                  <DataTable<ResultRow>
-                    aria-label="Query results"
-                    loading={loading}
-                    columns={resultColumns}
-                    rows={resultRows}
-                    cells={r =>
-                      Object.fromEntries(
-                        resultFields.map(ref => [ref, splitRef(ref).field === 'doc_status' ? statusBadge(r[ref] ?? null) : (r[ref] ?? '—')]),
-                      )
-                    }
-                    empty={lastRun ? 'No rows match this query' : 'Run a preview to see rows'}
-                  />
                 )}
-                {tab === 'sql' && <pre className={`text-small-regular ${styles.code}`}>{ranSql}</pre>}
-                {tab === 'history' && (
-                  <DataTable
-                    aria-label="Run history"
-                    columns={[
-                      { key: 'when', label: 'Ran', width: 'fill' },
-                      { key: 'mode', label: 'Type', width: 'fill' },
-                      { key: 'rows', label: 'Rows', width: 'fill', align: 'end' },
-                      { key: 'ms', label: 'Duration', width: 'fill', align: 'end' },
-                    ]}
-                    rows={historyRows}
-                    cells={r => ({ when: ago(r.at), mode: r.mode, rows: r.rows.toLocaleString(), ms: `${r.ms} ms` })}
-                    empty="No runs yet"
-                  />
-                )}
+                <Button size="medium" variant="text" onClick={runInBackground}>
+                  Run in background
+                </Button>
+                <Button size="medium" variant="brand" onClick={runPreview} disabled={running}>
+                  {running ? 'Running…' : 'Run preview'}
+                </Button>
               </div>
-            </section>
-          </div>
+            </div>
 
-          {/* ---------- Query settings ---------- */}
-          <Card mode="title" title="Query settings" headingLevel={2} className={styles.settings}>
-            <section className={styles.section}>
-              <p className={styles.sectionHead}>
-                <span className="text-medium-bold">Fields</span>
-                <span className={`text-small-regular ${styles.sectionMeta}`}>{query.fields.length} selected</span>
-              </p>
-              {query.fields.length === 0 ? (
-                <p className={`text-small-regular ${styles.empty}`}>Tick fields on the canvas to add them</p>
-              ) : (
-                <div className={styles.chips}>
-                  {chips.map(ref => (
-                    <Tag key={ref} size="small" tabIndex={-1} className={styles.fieldTag}>
-                      {fieldLabel(ref, query)}
-                    </Tag>
+            {mode === 'visual' ? (
+              <div
+                ref={canvasRef}
+                className={styles.canvas}
+                data-drop={dropActive || undefined}
+                onDragOver={e => {
+                  if (e.dataTransfer.types.includes('text/qb-model')) {
+                    e.preventDefault();
+                    setDropActive(true);
+                  }
+                }}
+                onDragLeave={e => {
+                  if (e.currentTarget === e.target) setDropActive(false);
+                }}
+                onDrop={onDrop}
+              >
+                <svg className={styles.lines} aria-hidden>
+                  {lines.map(l => (
+                    <path key={l.key} d={l.d} />
                   ))}
-                  {hiddenChips > 0 && (
-                    <Tag size="small" selected onClick={() => setChipsExpanded(x => !x)}>
-                      {chipsExpanded ? 'Show less' : `+${hiddenChips}`}
-                    </Tag>
-                  )}
-                </div>
-              )}
-            </section>
+                </svg>
+                {query.models.map(m => {
+                  const p = pos(m.key);
+                  return (
+                    <div key={m.key} data-model={m.key} className={styles.cardSlot} style={{ left: p.x, top: p.y }}>
+                      <ModelCard
+                        name={m.key}
+                        dragging={drag?.key === m.key}
+                        onDragStart={e => startCardDrag(m.key, e)}
+                        onRemove={() => removeModel(m.key)}
+                        onToggleField={name => toggleField(`${m.key}.${name}`)}
+                        fields={models[m.key].fields
+                          .filter(f => !f.system)
+                          .map(f => ({
+                            name: f.name,
+                            type: f.type,
+                            selected: query.fields.includes(`${m.key}.${f.name}`),
+                            isKey: keyFields.has(`${m.key}.${f.name}`),
+                          }))}
+                      />
+                    </div>
+                  );
+                })}
+                {lines.map(l => (
+                  <div key={l.key} className={styles.join} style={{ left: l.cx, top: l.cy }}>
+                    <Chip size="small" icon="link-add" iconPosition="left" title="Change join type" onClick={() => cycleJoin(l.key)}>
+                      {joinLabels[query.joins[l.key] ?? 'inner']}
+                    </Chip>
+                  </div>
+                ))}
+                {modelCount < MAX_MODELS && (
+                  <div ref={dropzoneRef} className={styles.dropzone} style={{ left: slot(modelCount).x, top: slot(modelCount).y }}>
+                    <Icon name="plus" size={20} color="currentColor" />
+                    <span className="text-small-semi-bold">{modelCount === 0 ? 'Click or drag a model to start the query' : 'Click or drag a model to join it'}</span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className={styles.sql}>
+                <pre className={`text-medium-regular ${styles.code}`}>{toSql(query)}</pre>
+              </div>
+            )}
+          </section>
 
-            <section className={styles.section}>
-              <p className={styles.sectionHead}>
-                <Icon name="filter" size={20} color="currentColor" />
-                <span className="text-medium-bold">Filters</span>
-              </p>
-              {query.filters.map(f =>
-                editing === f.id ? (
-                  filterEditor({ field: f.field, op: f.op, value: f.value }, f.id)
-                ) : (
-                  <div key={f.id} className={styles.filter}>
-                    <Chip size="medium" title="Edit filter" className={styles.filterChip} onClick={() => setEditing(f.id)}>
+        </div>
+
+        {/* ---------- Filter, sort and limit ---------- */}
+        <section ref={refineRef} className={`${styles.panel} ${styles.refine}`} aria-label="Filter and sort">
+          <div className={styles.refineRow}>
+            <div className={styles.filters} role="group" aria-label="Filters">
+              <span className={`text-medium-regular ${styles.filtersLabel}`}>Filters</span>
+              <div className={styles.filterList}>
+                {query.filters.map(f => (
+                  <span key={f.id} className={styles.filter}>
+                    <Chip size="medium" title="Edit filter" selected={editing === f.id} className={styles.filterChip} onClick={() => setEditing(f.id)}>
                       {filterLabel(f, query)}
                     </Chip>
                     <IconButton
                       size="small"
                       icon="close-small"
                       label={`Remove filter ${filterLabel(f, query)}`}
-                      onClick={() => setQuery(q => ({ ...q, filters: q.filters.filter(x => x.id !== f.id) }))}
+                      onClick={() => {
+                        setQuery(q => ({ ...q, filters: q.filters.filter(x => x.id !== f.id) }));
+                        if (editing === f.id) setEditing(null);
+                      }}
                     />
-                  </div>
-                ),
-              )}
-              {editing === 'new' ? (
-                filterEditor()
-              ) : (
-                <Button size="small" variant="text" className={styles.addFilter} disabled={modelCount === 0} onClick={() => setEditing('new')}>
-                  + Add filter
+                  </span>
+                ))}
+                <Button size="medium" variant="text" icon="plus" disabled={modelCount === 0 || editing === 'new'} onClick={() => setEditing('new')}>
+                  Add filter
                 </Button>
+              </div>
+            </div>
+            <Dropdown
+              size="small"
+              label="Sort"
+              icon="sort"
+              className={styles.sort}
+              value={query.sort ? `${query.sort.field}|${query.sort.dir}` : 'none'}
+              options={[{ value: 'none', label: 'No sort' }, ...sortOptions(query)]}
+              onChange={v =>
+                setQuery(q => {
+                  if (v === 'none') return { ...q, sort: null };
+                  const [field, dir] = (v as string).split('|');
+                  return { ...q, sort: { field, dir: dir as 'asc' | 'desc' } };
+                })
+              }
+            />
+            <Dropdown
+              size="small"
+              label="Row limit"
+              className={styles.limit}
+              value={query.limit ? String(query.limit) : 'none'}
+              options={[
+                { value: 'none', label: 'None (full report)' },
+                { value: '100', label: '100 rows' },
+                { value: '500', label: '500 rows' },
+                { value: '1000', label: '1,000 rows' },
+              ]}
+              onChange={v => setQuery(q => ({ ...q, limit: v === 'none' ? null : Number(v) }))}
+            />
+          </div>
+          {/* The filter form opens as a row under the bar */}
+          {editing && (
+            <FilterEditor
+              key={editing}
+              className={styles.filterForm}
+              fields={filterFields}
+              opsFor={t => opsFor(t as FieldType)}
+              valuesFor={ref => distinctValues(splitRef(ref).model, splitRef(ref).field)}
+              initial={query.filters.find(f => f.id === editing)}
+              onApply={applyFilter}
+              onCancel={() => setEditing(null)}
+            />
+          )}
+        </section>
+
+        {/* ---------- Results ---------- */}
+        <section ref={resultsRef} className={`${styles.panel} ${styles.resultsPanel}`} aria-label="Results">
+          <div className={styles.resultsHead}>
+            <Tabs
+              size="tiny"
+              aria-label="Results"
+              value={tab}
+              onChange={setTab}
+              className={styles.tabs}
+              items={[
+                {
+                  id: 'results',
+                  label: (
+                    <span className={styles.tabLabel}>
+                      Results
+                      <Badge shape="pill" color="black">
+                        {result.rows.length}
+                      </Badge>
+                    </span>
+                  ),
+                },
+                { id: 'history', label: 'Run history' },
+              ]}
+            />
+            {stale && hasRun ? (
+              <span className={styles.stale}>
+                <span className="text-medium-regular">The query changed since this run</span>
+                <Button size="medium" variant="outline" onClick={runPreview} disabled={running}>
+                  {running ? 'Running…' : 'Run again'}
+                </Button>
+              </span>
+            ) : (
+              <span className={`text-medium-regular ${styles.runMeta}`}>
+                {hasRun ? `Preview · ${result.rows.length} rows · ${result.ms} ms` : 'Not run yet'}
+              </span>
+            )}
+          </div>
+          {tab === 'results' && (
+            <div className={styles.results} data-stale={(stale && hasRun) || undefined}>
+              {resultColumns.length > 0 ? (
+                <DataTable<ResultRow>
+                  aria-label="Query results"
+                  loading={loading}
+                  columns={resultColumns}
+                  rows={table.pageRows}
+                  sort={table.headerProps.sort}
+                  onSortChange={table.headerProps.onSortChange}
+                  cells={r =>
+                    Object.fromEntries(
+                      resultFields.map(ref => [ref, splitRef(ref).field === 'doc_status' ? statusBadge(r[ref] ?? null) : (r[ref] ?? '—')]),
+                    )
+                  }
+                  empty={hasRun ? 'No rows match this query' : 'Run a preview to see rows'}
+                />
+              ) : (
+                <p className={`text-medium-regular ${styles.noResults}`}>
+                  {modelCount === 0
+                    ? 'Add a model to the canvas, then run a preview to see its rows here.'
+                    : fieldCount === 0
+                      ? 'Tick fields on the canvas, then run a preview to see their rows here.'
+                      : 'Run a preview to see rows here.'}
+                </p>
               )}
-            </section>
-
-            <section className={styles.section}>
-              <Dropdown
-                size="small"
-                label="Sort"
-                icon="sort"
-                value={query.sort ? `${query.sort.field}|${query.sort.dir}` : 'none'}
-                options={[{ value: 'none', label: 'No sort' }, ...sortOptions(query)]}
-                onChange={v =>
-                  setQuery(q => {
-                    if (v === 'none') return { ...q, sort: null };
-                    const [field, dir] = (v as string).split('|');
-                    return { ...q, sort: { field, dir: dir as 'asc' | 'desc' } };
-                  })
-                }
-              />
-            </section>
-
-            <section className={styles.section}>
-              <Dropdown
-                size="small"
-                label="Row limit"
-                value={query.limit ? String(query.limit) : 'none'}
-                options={[
-                  { value: 'none', label: 'None (full report)' },
-                  { value: '100', label: '100 rows' },
-                  { value: '500', label: '500 rows' },
-                  { value: '1000', label: '1,000 rows' },
+              {resultRows.length > 10 && <Pager table={table} label="Result pages" />}
+            </div>
+          )}
+          {tab === 'history' && (
+            <div className={styles.results}>
+              <DataTable
+                aria-label="Run history"
+                columns={[
+                  { key: 'when', label: 'Ran', width: 'fill', sortable: false },
+                  { key: 'mode', label: 'Type', width: 'fill', sortable: false },
+                  { key: 'rows', label: 'Rows', width: 'fill', align: 'end', sortable: false },
+                  { key: 'ms', label: 'Duration', width: 'fill', align: 'end', sortable: false },
                 ]}
-                onChange={v => setQuery(q => ({ ...q, limit: v === 'none' ? null : Number(v) }))}
+                rows={historyRows}
+                cells={r => ({ when: ago(r.at), mode: r.mode, rows: r.rows.toLocaleString(), ms: `${r.ms} ms` })}
+                empty="No runs yet"
               />
-            </section>
-          </Card>
-        </div>
+            </div>
+          )}
+        </section>
       </Page>
     </QbFrame>
   );

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, type ReactNode } from 'react';
 import { DATA_SOURCES_PATH, flowPath, newQueryFlow, NEW_CONNECTION_PATH, NEW_QUERY_PATH, type GuideStepId } from '../flow';
 import { connectionDetail, existingConnections } from '../data/connections';
+import { reportSlug } from './reports';
 import { useFlowState, useStore } from './store';
 
 /*
@@ -66,13 +67,7 @@ export function useMarkDone() {
 
 /** Where a published New Query report opens from the app menu (01's Opens). */
 export function reportPathFor(name: string) {
-  return `/reports/${
-    name
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || 'report'
-  }`;
+  return `/reports/${reportSlug(name)}`;
 }
 
 /** Helper switches (shell/helperFlags.ts) the Query Builder screens read, in both runs */
@@ -107,6 +102,19 @@ export function useChooseSource() {
     },
     [patch, markDone],
   );
+}
+
+/**
+ * New Query: the user's own connection is being replaced by one that hasn't passed its test, so it no longer counts as
+ * connected (step 1 is open again if the query was reading from it)
+ */
+export function useForgetOwnConnection() {
+  const { values, patch } = useStore();
+  const existing = values[EXISTING_KEY];
+  return useCallback(() => {
+    patch(OWN_KEY, () => false);
+    if (!existing) patch(DONE_KEY, current => (Array.isArray(current) ? current.filter(id => id !== 'connect') : []));
+  }, [existing, patch]);
 }
 
 /** The existing connection New Query reads from (its id), or null */

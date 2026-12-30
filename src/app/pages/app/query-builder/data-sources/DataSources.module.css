@@ -170,11 +170,10 @@
 }
 .detailActions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8);
-}
-.menuAnchor {
-  position: relative;
+  margin-left: auto; /* on the right, also when they wrap below a long name or host */
 }
 
 .facts {
@@ -231,6 +230,14 @@
 .groupTitle {
   margin: 0;
   color: var(--color-gray-text-strong);
+}
+.groupTitle:focus {
+  outline: none; /* focused by the dialog when its step opens, not reachable with Tab */
+}
+.stepIntro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 .fields {
   display: grid;

@@ -130,6 +130,18 @@
 .identity[data-expanded] {
   padding-bottom: var(--space-24);
 }
+/* roomy (not in Figma): the same space on every side of the card, and the icon clear of the breadcrumb and the title, which sits closer to its labels */
+.tier3[data-roomy] {
+  gap: var(--space-16);
+  padding: var(--space-32);
+}
+.tier3[data-roomy] > .identity {
+  gap: var(--space-16);
+  padding-bottom: 0;
+}
+.tier3[data-roomy] .heading {
+  gap: var(--space-4);
+}
 
 .heading {
   display: flex;

@@ -140,6 +140,10 @@ export type RecordPageProps = {
   title: string;
   /** Icon in the header's circle. */
   icon: string;
+  /** The icon's own size in px; the circle stays the same. Defaults to Figma's 65. */
+  iconSize?: number;
+  /** More room in the header: 32px around it, 16px between the breadcrumb, icon and title (NavTier3 `roomy`). */
+  roomyHeader?: boolean;
   /** Trail after the Home icon; the last item is the current page. Items with `to` are links. */
   breadcrumb?: { label: string; to?: string }[];
   /** Element after the title, e.g. a tiny Chip. */
@@ -184,6 +188,8 @@ const CARD_GAP = 16;
 export function RecordPage({
   title,
   icon,
+  iconSize,
+  roomyHeader,
   breadcrumb = [],
   tag,
   labels,
@@ -309,6 +315,8 @@ export function RecordPage({
         <NavTier3
           title={title}
           icon={icon}
+          iconSize={iconSize}
+          roomy={roomyHeader}
           onViewPhoto={onViewPhoto}
           onBack={hideBack ? undefined : back}
           homeHref={homeHref}

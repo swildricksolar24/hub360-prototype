@@ -14,14 +14,14 @@ export type QbFrameProps = {
   breadcrumb: string[];
   /** Where each crumb goes; leave a crumb's entry out to show it as plain text. */
   crumbPaths?: (string | undefined)[];
-  /** Drawn over the page: the 06 publish panel and the 08 order drawer (SidePanel). */
+  /** Drawn over the page: the 06 Publish report dialog (AppModal) and the 08 order drawer (SidePanel). */
   overlay?: ReactNode;
   children: ReactNode;
 };
 
 /**
  * Below this width the screens use their compact layout (the Figma DB design is web only). hub360's app is desktop only
- * and shows NarrowScreenModal under 1024px, so this mostly matters for the publish panel and the order drawer.
+ * and shows NarrowScreenModal under 1024px, so this mostly matters for the order drawer.
  */
 export const PHONE_QUERY = '(max-width: 899px)';
 

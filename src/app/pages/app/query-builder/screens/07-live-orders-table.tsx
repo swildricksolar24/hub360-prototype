@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Badge } from '../../../../../components/Badge/Badge';
 import { Button } from '../../../../../components/Button/Button';
 import { DataTable, type DataColumn, type DataSort } from '../../../../../components/DataTable/DataTable';
@@ -20,6 +20,8 @@ import {
   type Order,
   type OrderStatus,
 } from '../data/orders';
+import { flowPath, REPORTS_PATH } from '../flow';
+import { reportPath, useReports } from '../prototype/reports';
 import { PAGE_LOADING } from '../prototype/run';
 import { useFlowState } from '../prototype/store';
 import { useHelperFlag } from '../../../../shell/helperFlags';
@@ -109,6 +111,17 @@ export function useOrdersView() {
   return { view, list, update };
 }
 
+/**
+ * Which report the table is: one published on 06, opened from Reports (/reports/:reportId), or Figma's sample Orders
+ * (/orders, the Helper's 07 and 08). `base` is its path; a record opens under it. `missing`: the report's data was reset.
+ */
+export function useOrdersReport() {
+  const { reportId } = useParams();
+  const { reports } = useReports();
+  const report = reports.find(r => r.id === reportId);
+  return { report, base: reportId ? reportPath(reportId) : flowPath('07'), missing: !!reportId && !report };
+}
+
 /* ---------- counts (Figma KPI tiles and tabs) ---------- */
 
 const count = (statuses: OrderStatus[]) => orders.filter(o => statuses.includes(o.status)).length;
@@ -178,12 +191,16 @@ export function LiveOrdersScreen({ overlay }: LiveOrdersScreenProps) {
   const navigate = useNavigate();
   const loading = useHelperFlag(PAGE_LOADING);
   const { view, list, update } = useOrdersView();
+  const { report, base, missing } = useOrdersReport();
+  const title = report?.name ?? 'Orders';
   const pageCount = Math.max(1, Math.ceil(list.length / view.pageSize));
   const page = Math.min(view.page, pageCount);
   const rows = list.slice((page - 1) * view.pageSize, page * view.pageSize);
   const first = list.length ? (page - 1) * view.pageSize + 1 : 0;
   const last = Math.min(page * view.pageSize, list.length);
-  const open = (id: string) => navigate(`/app/query-builder/orders/${id}`);
+  const open = (id: string) => navigate(`${base}/${id}`);
+
+  if (missing) return <Navigate to={REPORTS_PATH} replace />;
 
   const columns = [...COLUMNS.filter(c => c.key === 'id' || view.columns.includes(c.key)), VIEW_COLUMN];
 
@@ -199,12 +216,17 @@ export function LiveOrdersScreen({ overlay }: LiveOrdersScreenProps) {
     showToast('Export started', { body: `${n(list.length)} orders will download as orders.csv.` });
 
   return (
-    <QbFrame active="orders" breadcrumb={['Workspace', 'Orders']} overlay={overlay}>
+    <QbFrame
+      active={report ? 'reports' : 'orders'}
+      breadcrumb={report ? ['Data & Analytics', 'Reports', title] : ['Workspace', title]}
+      crumbPaths={report ? [undefined, REPORTS_PATH] : undefined}
+      overlay={overlay}
+    >
       <Page>
         <PageHeader
-          title="Orders"
+          title={title}
           status={<Badge shape="pill" color="green">Live</Badge>}
-          subtitle="Published from the Orders query · synced from Solarsoft 2 min ago"
+          subtitle={`Published from the ${report?.query ?? 'Orders'} query · synced from Solarsoft 2 min ago`}
           actions={
             <>
               <Dropdown
@@ -318,7 +340,7 @@ export function LiveOrdersScreen({ overlay }: LiveOrdersScreenProps) {
               id: (
                 <Hyperlink
                   size="small"
-                  href={`${import.meta.env.BASE_URL}app/query-builder/orders/${o.id}`}
+                  href={`${import.meta.env.BASE_URL}${base.slice(1)}/${o.id}`}
                   onClick={e => {
                     e.preventDefault();
                     e.stopPropagation();

@@ -86,10 +86,10 @@ export function FilterEditor({ fields, opsFor, valuesFor, initial, onApply, onCa
           />
         ))}
       <div className={styles.actions}>
-        <Button size="small" variant="text" onClick={onCancel}>
+        <Button size="medium" variant="text" onClick={onCancel}>
           Cancel
         </Button>
-        <Button size="small" variant="brand" type="submit" disabled={!complete}>
+        <Button size="medium" variant="brand" type="submit" disabled={!complete}>
           {initial ? 'Update' : 'Add'}
         </Button>
       </div>

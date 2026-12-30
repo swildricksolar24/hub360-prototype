@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Timeline, TimelineConnector, TimelineStep, type TimelineStepPosition, type TimelineStepState } from './Timeline';
 import { figma } from '../../storybook/figma';
@@ -17,6 +18,15 @@ export const Playground: Story = {};
 
 export const TimeLine: Story = {
   parameters: { ...figma('440:1994', 'Timeline › TimeLine'), controls: { disable: true } },
+};
+
+/** With `onStep` every step is a button (not in Figma). */
+export const Clickable: Story = {
+  render: args => {
+    const [current, setCurrent] = useState(1);
+    return <Timeline {...args} current={current} onStep={setCurrent} />;
+  },
+  parameters: { controls: { disable: true } },
 };
 
 const STATES: TimelineStepState[] = ['done', 'current', 'upcoming'];

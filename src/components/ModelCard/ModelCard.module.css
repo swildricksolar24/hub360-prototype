@@ -19,7 +19,7 @@
   gap: var(--space-8);
   padding: var(--space-4) var(--space-4) var(--space-4) var(--space-12);
   background: var(--color-brand-teal-fill-weaker);
-  color: var(--color-brand-teal-text-strongest);
+  color: var(--color-gray-text-strong); /* teal text on the teal header is too faint in dark */
   touch-action: none;
   user-select: none;
 }
