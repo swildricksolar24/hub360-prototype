@@ -22,7 +22,7 @@ export const existingConnections: ExistingConnection[] = [
     name: 'Solartopps (Test)',
     engine: 'PostgreSQL',
     schemas: ['orders_mgmt', 'sales_mgmt', 'user_mgmt'],
-    path: '/app/query-builder/data-sources/solartopps',
+    path: '/app/query-builder/data-models/tables',
     sample: true,
   },
   { id: 'solartopps-db', name: 'SolarTopps DB', engine: 'PostgreSQL', schemas: ['orders_mgmt', 'sales_mgmt'], sample: true },

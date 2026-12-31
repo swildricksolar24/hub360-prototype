@@ -5,10 +5,10 @@
 import { useState } from 'react';
 import { AppModal } from '../../../../components/AppModal';
 import { Badge } from '../../../../../components/Badge/Badge';
-import { ButtonGroup, ButtonGroupItem } from '../../../../../components/ButtonGroup/ButtonGroup';
 import { RadioButton } from '../../../../../components/RadioButton/RadioButton';
 import { SearchInput } from '../../../../../components/SearchBar/SearchBar';
-import { findTable, MODEL_TABLE, schemasSeen, tablesIn, tableStatus, type SchemaName } from '../data/sourceTables';
+import { MODEL_TABLE, schemasSeen, tablesIn, tableStatus, type SchemaName } from '../data/sourceTables';
+import { SchemaSwitch } from './SchemaSwitch';
 import styles from './ChangeTableModal.module.css';
 
 export function ChangeTableModal({
@@ -38,8 +38,8 @@ export function ChangeTableModal({
 }
 
 function TablePicker({ schemas }: { schemas: SchemaName[] }) {
-  const current = findTable(MODEL_TABLE)!;
-  const [schema, setSchema] = useState<SchemaName>(schemas.includes(current.schema) ? current.schema : schemas[0]);
+  // Opens on the schema with the current table
+  const [schema, setSchema] = useState<SchemaName>(schemas.find(s => tablesIn(s).some(t => t.name === MODEL_TABLE)) ?? schemas[0]);
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
   const shown = tablesIn(schema).filter(t => !q || t.name.includes(q) || t.description.toLowerCase().includes(q));
@@ -47,13 +47,7 @@ function TablePicker({ schemas }: { schemas: SchemaName[] }) {
   return (
     <div className={styles.picker}>
       <div className={styles.toolbar}>
-        <ButtonGroup size="medium" aria-label="Schema">
-          {schemas.map(s => (
-            <ButtonGroupItem key={s} aria-pressed={s === schema} onClick={() => setSchema(s)}>
-              {s}&nbsp;&nbsp;{tablesIn(s).length}
-            </ButtonGroupItem>
-          ))}
-        </ButtonGroup>
+        <SchemaSwitch schemas={schemas} value={schema} onChange={setSchema} />
         <SearchInput
           className={styles.search}
           aria-label="Search tables"

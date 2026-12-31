@@ -4,7 +4,7 @@ export type FlowStep = { code: string; title: string; path: string; node: string
 export const flow: FlowStep[] = [
   { code: '01', title: 'Add the Orders menu', path: '/app/query-builder/navigation', node: '11:769' },
   { code: '02', title: 'Connect a database', path: '/app/query-builder/data-sources/new', node: '11:1191' },
-  { code: '03', title: 'Pick a table to model', path: '/app/query-builder/data-sources/solartopps', node: '12:1043' },
+  { code: '03', title: 'Pick a table to model', path: '/app/query-builder/data-models/tables', node: '12:1043' },
   { code: '04', title: 'Set data rules & validate', path: '/app/query-builder/data-models/order-list', node: '12:1539' },
   { code: '05', title: 'Build the query', path: '/app/query-builder/query', node: '15:1361' },
   { code: '06', title: 'Publish the report', path: '/app/query-builder/query/publish', node: '16:1518' },
@@ -14,6 +14,9 @@ export const flow: FlowStep[] = [
 
 /** Query Builder › Data Sources (Figma "Volt redesign · Data Sources", 38:3456): the walkthrough's list of connections, not one of the eight frames */
 export const DATA_SOURCES_PATH = '/app/query-builder/data-sources';
+
+/** Query Builder › Data Models: every schema of the connected databases, and the models made from them (not one of the frames) */
+export const DATA_MODELS_PATH = '/app/query-builder/data-models';
 
 /** Query Builder › Reports: the published reports; each one opens at /reports/<id>, and its orders at /reports/<id>/<order> */
 export const REPORTS_PATH = '/app/query-builder/reports';

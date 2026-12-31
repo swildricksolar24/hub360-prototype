@@ -9,7 +9,7 @@ import { NavTier1 } from '../../components/NavTier1/NavTier1';
 import { NavTier2 } from '../../components/NavTier2/NavTier2';
 import { useAuth } from '../auth/AuthContext';
 import { useNoDatabaseYet } from '../pages/app/query-builder/data-sources/sources';
-import { useReportNames } from '../pages/app/query-builder/prototype/reports';
+import { reportPath, useReportNames } from '../pages/app/query-builder/prototype/reports';
 import { AccountMenu } from './AccountMenu';
 import { isSkipped, saveLastPage } from './lastPage';
 import { AllTabsModal } from './AllTabsModal';
@@ -182,6 +182,16 @@ export function AppShell() {
       return fromOpen && !opensTab ? open.map(t => (t.id === from ? tab : t)) : [...open, tab];
     });
   }, [pathname, label, shortLabel, tabIcon, newTab, replaceTab, returnTab]);
+
+  // A deleted report's tab closes (the one on screen goes to Reports itself)
+  const openReports = useRef(reportNames);
+  useEffect(() => {
+    const deleted = Object.keys(openReports.current).filter(id => !(id in reportNames));
+    openReports.current = reportNames;
+    if (!deleted.length) return;
+    const isDeleted = (path: string) => deleted.some(id => `${path}/`.startsWith(`${reportPath(id)}/`));
+    setTabs(open => (open.some(t => isDeleted(t.id)) ? open.filter(t => t.id === currentPath.current || !isDeleted(t.id)) : open));
+  }, [reportNames]);
 
   // The Dashboard's "Pick up where you left off" card: every page visited (not the Dashboard, a blank New Tab or the
   // redirect to the Dashboard on opening) is remembered for this user, with its tab name, place and icon

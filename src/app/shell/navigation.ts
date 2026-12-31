@@ -45,9 +45,8 @@ export const SECTIONS: NavSection[] = [
       { id: 'orders', label: 'Orders', icon: 'orders', recordLabel: id => findOrder(id)?.number, hidden: true },
     ],
   },
-  // Developer: in the DB file's Shell (Figma "Volt redesign · Data Sources", 38:3456) between Dashboard and Query
-  // Builder. Not built yet: it opens the "not built" page.
-  { id: 'developer', label: 'Developer', icon: 'monitor' },
+  // Developer goes here once it's planned: the DB file's Shell (Figma "Volt redesign · Data Sources", 38:3456) shows it
+  // above Query Builder, with nothing in it. { id: 'developer', label: 'Developer', icon: 'monitor' }
   // The Query Builder (Figma "DB" mGnZs7jlgChj7VYOQs93Ph; pages/app/query-builder/). Tier 2 follows the frames on the
   // page "Volt redesign · Data Sources" (38:3456): Data Sources, Data Models, Query Builder, Reports, Query History.
   // Data Sources is first, so the Tier 1 button lands there. Query History isn't built yet.
@@ -58,20 +57,20 @@ export const SECTIONS: NavSection[] = [
     label: 'Query Builder',
     icon: 'data',
     pages: [
-      // The Data Sources page; 02 (new) and 03 (solartopps) open under it
+      // The Data Sources page; 02 (new) opens under it
       {
         id: 'data-sources',
         label: 'Data Sources',
         icon: 'data',
-        recordLabel: id => ({ new: 'New connection', solartopps: 'Pick a table' })[id],
+        recordLabel: id => (id === 'new' ? 'New connection' : undefined),
       },
-      // 04
+      // Every connected database's schemas; 03 (one database's tables) and 04 (the Order list model) open under it
       {
         id: 'data-models',
         label: 'Data Models',
         icon: 'table',
         needsDatabase: true,
-        recordLabel: id => (id === 'order-list' ? 'Order list' : undefined),
+        recordLabel: id => ({ 'order-list': 'Order list', tables: 'Pick a table' })[id],
       },
       // 05–06
       {

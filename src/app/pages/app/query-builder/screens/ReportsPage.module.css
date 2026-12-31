@@ -17,3 +17,8 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* The Delete dialog's text */
+.weak {
+  margin: 0;
+  color: var(--color-gray-text-weak);
+}

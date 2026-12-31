@@ -78,6 +78,10 @@ export const PAGE_LOADING = 'query-builder.loading';
 export const MODELING_KEY = 'ds.modeling';
 type ModelingSource = { name: string; engine: string; schemas: string[] };
 
+/** Walkthrough: the database the Order list model (04) was made from. It keeps it, whatever is opened on 03 afterwards. */
+export type ModelSource = { name: string; engine: string; schemas: string[] | null };
+export const MODEL_SOURCE_KEY = '04.source';
+
 type SavedConnection = { name?: string; type?: string | null; schemas?: string[] };
 
 /** New Query: the existing connection picked on "Choose a database" (its id), or null for the user's own from 02 */

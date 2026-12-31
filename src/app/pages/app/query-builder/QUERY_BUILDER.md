@@ -8,14 +8,14 @@ The Hub 360 **Query Builder flow (v2 redesign)** from the Figma file "DB" ([Figm
 | --- | --- | --- | --- | --- |
 | 01 | Add the Orders menu | `11:769` | `/app/query-builder/navigation` | Navigation |
 | 02 | Connect a database | `11:1191` | `/app/query-builder/data-sources/new` | Data Sources |
-| 03 | Pick a table to model | `12:1043` | `/app/query-builder/data-sources/solartopps` | Data Sources |
+| 03 | Pick a table to model | `12:1043` | `/app/query-builder/data-models/tables` | Data Models |
 | 04 | Set data rules & validate | `12:1539` | `/app/query-builder/data-models/order-list` | Data Models |
 | 05 | Build the query | `15:1361` | `/app/query-builder/query` | Query Builder |
 | 06 | Publish the report (05 + dialog; Figma draws a side panel, `16:1995`) | `16:1518` | `/app/query-builder/query/publish` | Query Builder |
 | 07 | Live Orders table | `19:1681` | `/app/query-builder/orders` | Orders |
 | 08 | Order detail drawer (07 + drawer `19:2410`) | `19:2146` | `/app/query-builder/orders/:orderId` | Orders |
 
-The flow is kept in **its own section**: one Tier 1 item, **Query Builder** (`shell/navigation.ts`), and every route starts with `/app/query-builder/`. Its Tier 2 menu is the one the Data Sources frames draw (`38:3456`): **Data Sources** (the page below; the Tier 1 button lands on it), **Data Models** (04), **Query Builder** (05), **Reports** (the published reports, below), and **Query History**, which isn't designed yet and opens the generic placeholder. **New Query** (below) comes last; it isn't in the Figma menu. Tier 1 also gains **Developer** (a placeholder) between Inventory and Query Builder, as in those frames. Navigation (01) and Orders (07) are hidden Tier 2 pages (`hidden: true`): out of the menu and search, but their routes and tab labels work. New Query also opens from the Helper's **New Query** button, in a new app tab. The DB sidebar's own groups (Workspace › Orders, Build › Navigation, Data & Analytics › …) only show in the screens' Figma breadcrumbs. Its other items (Workspace › Dashboard, Build › Views and Forms) aren't built. The Orders page is the report this flow publishes, not Inventory's Orders (`/app/inventory/orders`). Keep new Query Builder pages inside this section.
+The flow is kept in **its own section**: one Tier 1 item, **Query Builder** (`shell/navigation.ts`), and every route starts with `/app/query-builder/`. Its Tier 2 menu is the one the Data Sources frames draw (`38:3456`): **Data Sources** (the page below; the Tier 1 button lands on it), **Data Models** (every schema, below; 03 and 04 open under it), **Query Builder** (05), **Reports** (the published reports, below), and **Query History**, which isn't designed yet and opens the generic placeholder. **New Query** (below) comes last; it isn't in the Figma menu. Those frames also have a **Developer** item in Tier 1, above Query Builder; it's left out until there's a plan for it. Navigation (01) and Orders (07) are hidden Tier 2 pages (`hidden: true`): out of the menu and search, but their routes and tab labels work. New Query also opens from the Helper's **New Query** button, in a new app tab. The DB sidebar's own groups (Workspace › Orders, Build › Navigation, Data & Analytics › …) only show in the screens' Figma breadcrumbs. Its other items (Workspace › Dashboard, Build › Views and Forms) aren't built. The Orders page is the report this flow publishes, not Inventory's Orders (`/app/inventory/orders`). Keep new Query Builder pages inside this section.
 
 ## New Query (the flow from scratch)
 
@@ -49,7 +49,7 @@ The Helper's first group on every Query Builder page (`data-sources/DatabaseShor
 
 ## Connect a database first
 
-With no connected database, the **Data Models** (04) and **Query Builder** (05, 06) pages show a "Connect a database first" card with a button to Data Sources, instead of Figma's sample data (`frame/NeedsDatabase.tsx`, a layout route in `App.tsx`; not a Figma frame). 
+With no connected database, the **Data Models** (its first page, 04) and **Query Builder** (05, 06) pages show a "Connect a database first" card with a button to Data Sources, instead of Figma's sample data (`frame/NeedsDatabase.tsx`, a layout route in `App.tsx`; not a Figma frame). 
 
 **In the side menu**, Data Models, Query Builder, Reports and Query History are disabled until then, with the tooltip "Connect a database first" (`needsDatabase` in `shell/navigation.ts`, `useNoDatabaseYet` in `data-sources/sources.ts`). Data Sources and New Query stay on: both are where a database gets connected. A database connected or picked in New Query is added to Data Sources too (`useConnectDatabase` in `data-sources/sources.ts`), so it turns the others on; the rest of New Query's data stays its own. One removed from Data Sources later stays removed, and New Query's Start over leaves it in the list. A draft doesn't turn them on; a database that has stopped connecting keeps them on, since models and queries may be built on it. The page that's open is never disabled. The card is for arriving another way: a link, the header search, or a tab that's already open.
 
@@ -63,6 +63,8 @@ With no connected database, the **Data Models** (04) and **Query Builder** (05, 
 
 - Publishing on 06 adds the report to the list (`prototype/reports.ts`) and opens it at `/reports/<id>` in its own app tab, under its name, with Reports selected in the side menu. The tab it was published from goes back to the query (`returnTab` in `AppShell`). Publishing under the same name again updates that report; another name adds one.
 - The report is 07's page, and a row opens 08's drawer at `/reports/<id>/<order>`. Its table is still Figma's sample orders, whatever the query.
+- A row or the report's name opens it. Its ••• menu has View and Delete.
+- **Delete** (not in Figma): from that menu, or the red Delete on its own page (also New Query's report; not Figma's sample Orders). `DeleteReportModal` asks first and names who loses access. The query stays, so the report can be published again. Deleting from a report's page goes back to Reports, and any other app tab showing that report closes. Deleting New Query's report opens its Publish, live report and record steps again; a menu item made for it stays.
 - `/orders` and `/orders/:id` stay as Figma's sample frames (the Helper's 07 and 08).
 - New Query's report is listed too, and opens in New Query (`/new/report`). Start over takes it off the list. New Query still goes on to its menu step after publishing.
 - 06's "Where it appears" has no pin toggle (Figma has one): every report is in Reports.
@@ -71,7 +73,7 @@ With no connected database, the **Data Models** (04) and **Query Builder** (05, 
 
 Tier 2 **Data Sources** (`/app/query-builder/data-sources`, `data-sources/DataSourcesPage.tsx`) is the Volt redesign of the live app's Data Sources page. It's drawn in the DB file on the page "Volt redesign · Data Sources" (`38:3456`). It isn't one of the eight frames, so the Helper lists it after New Query and before 01. It belongs to the walkthrough run; New Query still connects a new database on 02.
 
-It's laid out as the frames: a 1220px column centered in the content area, the Tier 3 header (a one-level breadcrumb, icon (45px, not Figma's 65px, in the same 98px circle; 32px around the header and 16px between its parts, more than Figma's, with the labels 4px under the title, not 10px), title, Platform Workspace chip and the two reporting labels; no back button, actions or sub menu) and, 12px below it, the two cards filling the rest of the height.
+It's laid out as the frames, but fills the content area's width (Figma: a centered 1220px column; Data Models does the same): the Tier 3 header (a one-level breadcrumb, icon (45px, not Figma's 65px, in the same 98px circle; 32px around the header and 16px between its parts, more than Figma's, with the labels 4px under the title, not 10px), title, Platform Workspace chip and the two reporting labels; no back button, actions or sub menu) and, 12px below it, the two cards filling the rest of the height.
 
 | Figma frame | In the prototype |
 | --- | --- |
@@ -81,7 +83,7 @@ It's laid out as the frames: a 1220px column centered in the content area, the T
 | 3 · Save and test: failed (`52:2772`) | Back to the form with what was typed, an error message saying what to do and the field at fault in its error state (see "When a test fails"). |
 | 2 · Save and test: passed (`52:2916`) | The dialog moves on to **Which schemas can Hub 360 use?** (not in Figma). Save connection closes it, the Toast "Connected to …" comes down and the connection is selected as Healthy. |
 | 4 · Saved as draft (`52:3267`) | Toast "Saved “…” as a draft". The connection shows Draft with a "Not tested yet" notice at the bottom, below the schemas table (Figma has it under the name), Edit, Test connection and a red **Delete draft** (not in Figma: a draft couldn't be removed). |
-| 5 · Database added (`52:3601`) | The selected connection's details: engine and host, when it was last tested, Test again / Edit / a red **Disconnect** button, which asks first, then takes the connection off the list (Figma has a ••• menu there, with Remove connection as its only action), its facts, the allowed schemas table and **Go to Data Models**. |
+| 5 · Database added (`52:3601`) | The selected connection's details: engine and host, when it was last tested, Test again / Edit / a red **Disconnect** button, which asks first, then takes the connection off the list (Figma has a ••• menu there, with Remove connection as its only action), its facts, the allowed schemas table and **Go to Data Models**. Each schema of a healthy connection has a **View schema** button (not in Figma) that opens Data Models' table list (03) on that schema. |
 
 - **Six fields, then the schemas** (a change from the frames, in the dialog and on 02; the frames still show all nine fields):
   - The forms ask only for what the user alone knows: name, type, host, database, username, password.
@@ -147,6 +149,18 @@ Built in Volt's style (CSS Modules on Volt tokens, composing Volt components whe
 Volt gaps the screens work around (candidates for Volt itself):
 - Status has only an orange or gray dot and Tag only teal, so coloured statuses (Approved, Pending, Ready, Healthy, Live…) use Badge pills; gray statuses use the black Badge.
 - No key icon. Timeline is horizontal only. TextInput and Dropdown have no hint prop, so the DB file's hints are separate small lines.
+
+## Data Models: the first page
+
+**Data Models** (`/app/query-builder/data-models`, `screens/DataModelsPage.tsx`; not a Figma frame, Figma's menu item opens on 04) lists every schema of every Healthy connection: its name, database and number of tables. The header is the Tier 3 card Data Sources has (`screens/DataModelsFrame.tsx`), with how many databases, schemas and tables there are, and the model's state; "Connect a database first" shows under the same header. The columns sort. A row, or its **View schema** button, opens that connection's tables (03) on that schema. A connection that has stopped connecting is named under the list instead, since its schemas can't be read; drafts aren't mentioned.
+
+Once **Create model** has been used, the Order list model sits above the list, as a Draft or Published, with **Open model** (04). It keeps the database it was made from (`04.source`), whatever is opened on 03 later. Creating it again from another database makes it a draft of that one. 03 and 04 have a compact header card (`DataModelsFrame`) instead of Figma's breadcrumb bar and plain title, less than half the first page's height so the step starts higher up: a small icon, the breadcrumb, the database's or model's name and status, its facts, and at the right the page's buttons (Refresh schema and Connection settings; Save draft and Publish model). In a narrow window the buttons go on a line of their own. The Pipeline sits under it. Before those buttons is a **Back to data models** button (in New Query, 04's is **Back to tables** and 03 has none), and the breadcrumbs lead back here too.
+
+## Screen 03: a connection's tables
+
+03 opens from Data Models, or from Data Sources (Go to Data Models, or a schema's View schema), and sits under **Data Models** in the side menu; `/data-sources/solartopps`, where it used to be, redirects there. It shows the connection's own schemas. `SchemaSwitch` lists them as buttons, or as a dropdown when there are more than three or the window is under 1280px wide (also in 04's Change table dialog). Each row's **Create model** / **Open model** is an outlined button (Figma: a text link). Under 1280px the detail panel goes below the table so the button fits; from there to 1365px the table leaves out Fields, which the panel shows.
+
+Every schema a connection can have has sample tables (`data/sourceTables.ts`), as many as Data Sources says; only orders_mgmt's first eight are Figma's. Only order_list can be modeled. It's in orders_mgmt and, so Reporting warehouse can be modeled too, in reporting. A connection with neither also shows orders_mgmt, so the flow can go on.
 
 ## Screen 04: the steps
 

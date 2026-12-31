@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '../../../../../components/Badge/Badge';
 import { Button } from '../../../../../components/Button/Button';
-import { ButtonGroup, ButtonGroupItem } from '../../../../../components/ButtonGroup/ButtonGroup';
 import { DataTable, type DataColumn, type DataSort } from '../../../../../components/DataTable/DataTable';
 import { Hyperlink } from '../../../../../components/Hyperlink/Hyperlink';
 import { Icon } from '../../../../../components/Icon/Icon';
@@ -14,15 +13,17 @@ import { Pipeline } from '../../../../../components/Pipeline/Pipeline';
 import { SearchInput } from '../../../../../components/SearchBar/SearchBar';
 import { Tag } from '../../../../../components/Tag/Tag';
 import { TwoLineCell } from '../../../../../components/TwoLineCell/TwoLineCell';
-import { findTable, MODEL_TABLE, schemasSeen, sourceTables, tablesIn, tableStatus, type SchemaName, type SourceTable } from '../data/sourceTables';
-import { PAGE_LOADING, useMarkDone, useRun, useSource } from '../prototype/run';
+import { MODEL_TABLE, schemasSeen, tablesIn, tableStatus, type SchemaName, type SourceTable } from '../data/sourceTables';
+import { DATA_MODELS_PATH } from '../flow';
+import { MODEL_SOURCE_KEY, PAGE_LOADING, type ModelSource, useMarkDone, useRun, useSource } from '../prototype/run';
 import { NotYet } from '../frame/NotYet';
 import { useHelperFlag } from '../../../../shell/helperFlags';
 import { useFlowState } from '../prototype/store';
 import { showToast } from '../prototype/toast';
-import { QbFrame, PHONE_QUERY } from '../frame/QbFrame';
-import { Page, PageHeader } from '../frame/Page';
 import { useMediaQuery } from '../../../../shell/useMediaQuery';
+import { SCHEMA_KEY } from '../data-sources/sources';
+import { DataModelsFrame } from './DataModelsFrame';
+import { SchemaSwitch } from './SchemaSwitch';
 import styles from './03-pick-a-table.module.css';
 
 /** Columns listed before "+ N more" (Figma shows 9) */
@@ -37,7 +38,7 @@ const columns: DataColumn[] = [
   { key: 'recordKey', label: 'Record key', width: 110, minWidth: 90, sortable: false, priority: 2 },
   { key: 'fields', label: 'Fields', width: 80, minWidth: 64, sortable: false, priority: 1 },
   { key: 'status', label: 'Status', width: 90, sortable: false },
-  { key: 'action', label: 'Action', labelHidden: true, sortable: false, width: 120, flush: true, align: 'end' },
+  { key: 'action', label: 'Action', labelHidden: true, sortable: false, width: 170, flush: true, align: 'end' },
 ];
 
 type Row = SourceTable & { id: string };
@@ -51,18 +52,23 @@ function sortRows(rows: Row[], sort: DataSort | undefined) {
 
 export default function PickATable() {
   const navigate = useNavigate();
-  const phone = useMediaQuery(PHONE_QUERY);
+  // Below this the detail panel goes under the table (see the CSS), and the schemas are a dropdown
+  const narrow = useMediaQuery('(max-width: 1279px)');
+  // Just above it, the table gives up Fields (the detail panel has it) so the row's button fits beside the panel
+  const tight = useMediaQuery('(max-width: 1365px)') && !narrow;
   const { fresh, to } = useRun();
   const markDone = useMarkDone();
   const source = useSource();
   const loading = useHelperFlag(PAGE_LOADING);
   const shownSchemas = schemasSeen(source.schemas);
-  const [savedSchema, setSchema] = useFlowState<SchemaName>('03.schema', 'orders_mgmt');
+  const [savedSchema, setSchema] = useFlowState<SchemaName>(SCHEMA_KEY, 'orders_mgmt');
   const schema = shownSchemas.includes(savedSchema) ? savedSchema : shownSchemas[0];
   const [selected, setSelected] = useFlowState<string>('03.selected', MODEL_TABLE);
   // The walkthrough opens as Figma draws it (order_list ticked); a new workspace has nothing ticked
   const [checked, setChecked] = useFlowState<string[]>('03.checked', fresh ? [] : [MODEL_TABLE]);
   const [synced, setSynced] = useFlowState<string>('03.synced', fresh ? 'just now' : '4 min ago');
+  const [model, setModel] = useFlowState<ModelSource | null>(MODEL_SOURCE_KEY, null);
+  const [, setPublished] = useFlowState<boolean>('04.published', false);
   const [sort, setSort] = useState<DataSort | undefined>();
   const [query, setQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -74,17 +80,18 @@ export default function PickATable() {
     inSchema.filter(t => !q || t.name.includes(q) || t.description.toLowerCase().includes(q)).map(t => ({ ...t, id: t.name })),
     sort,
   );
-  const table = findTable(selected) ?? sourceTables[0];
+  // A schema opened from Data Sources, or another database, may not have the last table opened
+  const table = inSchema.find(t => t.name === selected) ?? inSchema[0];
 
   const changeSchema = (s: SchemaName) => {
     setSchema(s);
     setSelected(tablesIn(s)[0].name);
   };
 
-  /* Opens a table in the detail panel; on a phone the panel is under the list, so it scrolls into view */
+  /* Opens a table in the detail panel; in a narrow window the panel is under the list, so it scrolls into view */
   const open = (name: string) => {
     setSelected(name);
-    if (phone) requestAnimationFrame(() => document.getElementById(DETAIL_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    if (narrow) requestAnimationFrame(() => document.getElementById(DETAIL_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
 
   const changeSort = (key: string) =>
@@ -95,9 +102,14 @@ export default function PickATable() {
       showToast(`${t.name} is already modeled`, { type: 'info', body: 'Opening existing models isn’t part of this prototype.' });
     } else if (t.name === MODEL_TABLE) {
       markDone('table');
+      if (!fresh) {
+        setModel({ name: source.name, engine: source.engine, schemas: source.schemas });
+        // The same table in another database is a new model
+        if (model && model.name !== source.name) setPublished(false);
+      }
       navigate(to('04'));
     } else {
-      showToast('This prototype models order_list only', { type: 'info', body: 'Try “Create model →” on order_list.' });
+      showToast('This prototype models order_list only', { type: 'info', body: 'Try “Create model” on order_list.' });
     }
   };
 
@@ -106,138 +118,143 @@ export default function PickATable() {
     window.setTimeout(() => {
       setRefreshing(false);
       setSynced('just now');
-      showToast('Schema refreshed', { body: `${sourceTables.length} tables, no changes.` });
+      showToast('Schema refreshed', { body: `${tableCount} tables, no changes.` });
     }, 900);
   };
 
   return (
-    <QbFrame
-      active="data-sources"
-      breadcrumb={['Data & Analytics', 'Data Sources', source.connected ? source.name : 'Tables']}
-      crumbPaths={[undefined, to('00'), undefined]}
-    >
-      <Page>
-        <Pipeline step={2} onStep={n => n === 1 && navigate(to('00'))} />
-
-        {!source.connected ? (
+    <DataModelsFrame
+      back={fresh ? undefined : { label: 'Back to data models', onClick: () => navigate(DATA_MODELS_PATH) }}
+      title={source.connected ? source.name : 'Pick a table'}
+      icon="data"
+      breadcrumb={[
+        { label: 'Query Builder' },
+        fresh ? { label: 'Data Sources', to: to('00') } : { label: 'Data Models', to: DATA_MODELS_PATH },
+        { label: source.connected ? source.name : 'Tables' },
+      ]}
+      tag={
+        source.connected && (
+          <Badge shape="pill" color="green">
+            Healthy
+          </Badge>
+        )
+      }
+      labels={
+        source.connected
+          ? [
+              { label: 'Type', value: source.engine },
+              { label: 'Schemas', value: String(shownSchemas.length) },
+              { label: 'Tables', value: String(tableCount) },
+              { label: 'Synced', value: synced },
+            ]
+          : undefined
+      }
+      actions={
+        source.connected && (
           <>
-            <PageHeader title="Pick a table" subtitle="Tables come from a connected database." />
-            <NotYet title="No database chosen yet" action="Choose a database" onAction={() => navigate(to('00'))}>
-              Connect a new database, or pick one that’s already connected, first. Its tables show up here, ready to model.
-            </NotYet>
+            <Button size="medium" variant="outline" onClick={refresh} disabled={refreshing}>
+              {refreshing ? 'Refreshing…' : 'Refresh schema'}
+            </Button>
+            <Button size="medium" variant="text" onClick={() => navigate(to('00'))}>
+              Connection settings
+            </Button>
           </>
-        ) : (
-          <>
-            <PageHeader
-              title={source.name}
-              status={
-                <Badge shape="pill" color="green">
-                  Healthy
-                </Badge>
-              }
-              subtitle={`${source.engine} · ${shownSchemas.length} ${shownSchemas.length === 1 ? 'schema' : 'schemas'} · ${tableCount} tables · synced ${synced}`}
-              actions={
-                <>
-                  <Button size="medium" variant="outline" onClick={refresh} disabled={refreshing}>
-                    {refreshing ? 'Refreshing…' : 'Refresh schema'}
-                  </Button>
-                  <Button size="medium" variant="text" onClick={() => navigate(to('00'))}>
-                    Connection settings
-                  </Button>
-                </>
+        )
+      }
+    >
+      <Pipeline step={2} onStep={n => n === 1 && navigate(to('00'))} />
+
+      {!source.connected ? (
+        <NotYet title="No database chosen yet" action="Choose a database" onAction={() => navigate(to('00'))}>
+          Connect a new database, or pick one that’s already connected, first. Its tables show up here, ready to model.
+        </NotYet>
+      ) : (
+        <div className={styles.main}>
+          <section className={styles.tables} aria-label="Tables">
+            <div className={styles.toolbar} role="toolbar" aria-label="Tables">
+              <SchemaSwitch
+                schemas={shownSchemas}
+                value={schema}
+                onChange={changeSchema}
+                narrow={narrow}
+              />
+              <SearchInput
+                className={styles.search}
+                aria-label="Search tables"
+                placeholder="Search tables"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+              />
+            </div>
+
+            <DataTable<Row>
+              aria-label={`Tables in ${schema}`}
+              columns={tight ? columns.filter(c => c.key !== 'fields') : columns}
+              rows={visible}
+              totalRows={inSchema.length}
+              loading={loading}
+              rowLabel={t => t.name}
+              selected={checked.filter(n => visible.some(t => t.id === n))}
+              onSelectedChange={ids => {
+                // Keeps the ticks on rows hidden by the search or in another schema
+                const shown = visible.map(t => t.id);
+                setChecked(c => [...c.filter(n => !shown.includes(n)), ...ids]);
+              }}
+              sort={sort}
+              onSortChange={changeSort}
+              rowProps={t => ({
+                className: styles.row,
+                'aria-current': t.name === table.name || undefined,
+                'data-current': t.name === table.name || undefined,
+                // A click anywhere on the row opens it, except on its checkbox (ticking only selects)
+                onClick: e => {
+                  if (!(e.target as HTMLElement).closest('input, label')) open(t.name);
+                },
+              })}
+              cells={t => ({
+                table: (
+                  <TwoLineCell
+                    title={
+                      // The keyboard way to open a row; the click bubbles to the row's own handler
+                      <Hyperlink size="small" href="#" onClick={e => e.preventDefault()}>
+                        {t.name}
+                      </Hyperlink>
+                    }
+                    description={t.description}
+                  />
+                ),
+                recordKey: t.recordKey,
+                fields: t.columns.length,
+                status: (
+                  <Badge shape="pill" color={tableStatus[t.status].color}>
+                    {tableStatus[t.status].label}
+                  </Badge>
+                ),
+                action: (
+                  <span onClick={e => e.stopPropagation()}>
+                    <Button
+                      size="medium"
+                      variant="outline"
+                      aria-label={t.status === 'modeled' ? `Open model of ${t.name}` : `Create model from ${t.name}`}
+                      onClick={() => act(t)}
+                    >
+                      {t.status === 'modeled' ? 'Open model' : 'Create model'}
+                    </Button>
+                  </span>
+                ),
+              })}
+              empty={
+                <span>
+                  No tables in {schema} match “{query.trim()}”.
+                </span>
               }
             />
+          </section>
 
-            <div className={styles.main}>
-              <section className={styles.tables} aria-label="Tables">
-                <div className={styles.toolbar} role="toolbar" aria-label="Tables">
-                  <ButtonGroup size={phone ? 'small' : 'medium'} aria-label="Schema" className={styles.schemas}>
-                    {shownSchemas.map(s => (
-                      <ButtonGroupItem key={s} aria-pressed={s === schema} onClick={() => changeSchema(s)}>
-                        {s}&nbsp;&nbsp;{tablesIn(s).length}
-                      </ButtonGroupItem>
-                    ))}
-                  </ButtonGroup>
-                  <SearchInput
-                    className={styles.search}
-                    aria-label="Search tables"
-                    placeholder="Search tables"
-                    value={query}
-                    onChange={e => setQuery(e.target.value)}
-                  />
-                </div>
-
-                <DataTable<Row>
-                  aria-label={`Tables in ${schema}`}
-                  columns={columns}
-                  rows={visible}
-                  totalRows={inSchema.length}
-                  loading={loading}
-                  rowLabel={t => t.name}
-                  selected={checked.filter(n => visible.some(t => t.id === n))}
-                  onSelectedChange={ids => {
-                    // Keeps the ticks on rows hidden by the search or in another schema
-                    const shown = visible.map(t => t.id);
-                    setChecked(c => [...c.filter(n => !shown.includes(n)), ...ids]);
-                  }}
-                  sort={sort}
-                  onSortChange={changeSort}
-                  rowProps={t => ({
-                    className: styles.row,
-                    'aria-current': t.name === table.name || undefined,
-                    'data-current': t.name === table.name || undefined,
-                    // A click anywhere on the row opens it, except on its checkbox (ticking only selects)
-                    onClick: e => {
-                      if (!(e.target as HTMLElement).closest('input, label')) open(t.name);
-                    },
-                  })}
-                  cells={t => ({
-                    table: (
-                      <TwoLineCell
-                        title={
-                          // The keyboard way to open a row; the click bubbles to the row's own handler
-                          <Hyperlink size="small" href="#" onClick={e => e.preventDefault()}>
-                            {t.name}
-                          </Hyperlink>
-                        }
-                        description={t.description}
-                      />
-                    ),
-                    recordKey: t.recordKey,
-                    fields: t.columns.length,
-                    status: (
-                      <Badge shape="pill" color={tableStatus[t.status].color}>
-                        {tableStatus[t.status].label}
-                      </Badge>
-                    ),
-                    action: (
-                      <span onClick={e => e.stopPropagation()}>
-                        {t.status === 'modeled' ? (
-                          <Button size="small" variant="text" onClick={() => act(t)}>
-                            Open model
-                          </Button>
-                        ) : (
-                          <Button size="small" variant="text" icon="arrow-right" iconPosition="right" onClick={() => act(t)}>
-                            Create model
-                          </Button>
-                        )}
-                      </span>
-                    ),
-                  })}
-                  empty={
-                    <span>
-                      No tables in {schema} match “{query.trim()}”.
-                    </span>
-                  }
-                />
-              </section>
-
-              <TableDetail key={table.name} table={table} onCreate={() => act(table)} />
-            </div>
-          </>
-        )}
-      </Page>
-    </QbFrame>
+          <TableDetail key={table.name} table={table} onCreate={() => act(table)} />
+        </div>
+      )}
+    </DataModelsFrame>
   );
 }
 

@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Badge } from '../../../../../components/Badge/Badge';
 import { Button } from '../../../../../components/Button/Button';
@@ -28,6 +28,7 @@ import { useHelperFlag } from '../../../../shell/helperFlags';
 import { showToast } from '../prototype/toast';
 import { QbFrame } from '../frame/QbFrame';
 import { Page, PageHeader } from '../frame/Page';
+import { DeleteReportModal } from './DeleteReportModal';
 import styles from './07-live-orders-table.module.css';
 
 /* ---------- the list behind the table (shared with 08, which steps through it) ---------- */
@@ -113,13 +114,13 @@ export function useOrdersView() {
 
 /**
  * Which report the table is: one published on 06, opened from Reports (/reports/:reportId), or Figma's sample Orders
- * (/orders, the Helper's 07 and 08). `base` is its path; a record opens under it. `missing`: the report's data was reset.
+ * (/orders, the Helper's 07 and 08). `base` is its path; a record opens under it. `missing`: the report was deleted, or its data reset.
  */
 export function useOrdersReport() {
   const { reportId } = useParams();
-  const { reports } = useReports();
+  const { reports, remove } = useReports();
   const report = reports.find(r => r.id === reportId);
-  return { report, base: reportId ? reportPath(reportId) : flowPath('07'), missing: !!reportId && !report };
+  return { report, remove, base: reportId ? reportPath(reportId) : flowPath('07'), missing: !!reportId && !report };
 }
 
 /* ---------- counts (Figma KPI tiles and tabs) ---------- */
@@ -191,7 +192,8 @@ export function LiveOrdersScreen({ overlay }: LiveOrdersScreenProps) {
   const navigate = useNavigate();
   const loading = useHelperFlag(PAGE_LOADING);
   const { view, list, update } = useOrdersView();
-  const { report, base, missing } = useOrdersReport();
+  const { report, remove, base, missing } = useOrdersReport();
+  const [deleting, setDeleting] = useState(false);
   const title = report?.name ?? 'Orders';
   const pageCount = Math.max(1, Math.ceil(list.length / view.pageSize));
   const page = Math.min(view.page, pageCount);
@@ -200,7 +202,8 @@ export function LiveOrdersScreen({ overlay }: LiveOrdersScreenProps) {
   const last = Math.min(page * view.pageSize, list.length);
   const open = (id: string) => navigate(`${base}/${id}`);
 
-  if (missing) return <Navigate to={REPORTS_PATH} replace />;
+  // Deleted: back to Reports, in this tab (or the tab Reports is already open in)
+  if (missing) return <Navigate to={REPORTS_PATH} replace state={{ replaceTab: true }} />;
 
   const columns = [...COLUMNS.filter(c => c.key === 'id' || view.columns.includes(c.key)), VIEW_COLUMN];
 
@@ -246,6 +249,12 @@ export function LiveOrdersScreen({ overlay }: LiveOrdersScreenProps) {
               <Button variant="brand" size="medium" onClick={() => navigate('/app/query-builder/query')}>
                 Edit query
               </Button>
+              {/* Not on Figma's sample Orders, which isn't in Reports. Solid red: the red outline is too faint on the page in dark mode */}
+              {report && (
+                <Button variant="brand-red" size="medium" onClick={() => setDeleting(true)}>
+                  Delete
+                </Button>
+              )}
             </>
           }
         />
@@ -389,6 +398,11 @@ export function LiveOrdersScreen({ overlay }: LiveOrdersScreenProps) {
           />
         </section>
       </Page>
+      <DeleteReportModal
+        report={deleting && report ? report : null}
+        onClose={() => setDeleting(false)}
+        onDelete={() => report && remove(report.id)}
+      />
     </QbFrame>
   );
 

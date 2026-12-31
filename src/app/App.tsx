@@ -18,7 +18,7 @@ import { NewTabPage, SectionPage } from './pages/app/SectionPage';
 import { ForgotPasswordPage, ResetPasswordPage, ResetSuccessPage, VerifyEmailPage } from './pages/auth/PasswordResetPages';
 import { SignInPage } from './pages/auth/SignInPage';
 import { SignUpPage } from './pages/auth/SignUpPage';
-import { DataModelsIndex, NeedsDatabase } from './pages/app/query-builder/frame/NeedsDatabase';
+import { NeedsDatabase } from './pages/app/query-builder/frame/NeedsDatabase';
 import { NewQueryStart, QueryBuilderLayout } from './pages/app/query-builder/QueryBuilderLayout';
 import { AppShell } from './shell/AppShell';
 import { DEFAULT_SECTION } from './shell/navigation';
@@ -28,6 +28,7 @@ const AddTheOrdersMenu = lazy(() => import('./pages/app/query-builder/screens/01
 const ChooseADatabase = lazy(() => import('./pages/app/query-builder/screens/00-choose-a-database'));
 const ConnectADatabase = lazy(() => import('./pages/app/query-builder/screens/02-connect-a-database'));
 const DataSources = lazy(() => import('./pages/app/query-builder/data-sources/DataSourcesPage'));
+const DataModels = lazy(() => import('./pages/app/query-builder/screens/DataModelsPage'));
 const PickATable = lazy(() => import('./pages/app/query-builder/screens/03-pick-a-table'));
 const SetDataRules = lazy(() => import('./pages/app/query-builder/screens/04-set-data-rules'));
 const BuildTheQuery = lazy(() => import('./pages/app/query-builder/screens/05-build-the-query'));
@@ -89,10 +90,12 @@ export function App() {
               <Route path="query-builder/navigation" element={<AddTheOrdersMenu />} />
               <Route path="query-builder/data-sources" element={<DataSources />} />
               <Route path="query-builder/data-sources/new" element={<ConnectADatabase />} />
-              <Route path="query-builder/data-sources/solartopps" element={<PickATable />} />
-              <Route path="query-builder/data-models" element={<DataModelsIndex />} />
+              <Route path="query-builder/data-models/tables" element={<PickATable />} />
+              {/* Where the tables were before they moved under Data Models */}
+              <Route path="query-builder/data-sources/solartopps" element={<Navigate to="/app/query-builder/data-models/tables" replace />} />
               {/* "Connect a database first" until Data Sources has one */}
               <Route element={<NeedsDatabase />}>
+                <Route path="query-builder/data-models" element={<DataModels />} />
                 <Route path="query-builder/data-models/order-list" element={<SetDataRules />} />
                 <Route path="query-builder/query" element={<BuildTheQuery />} />
                 <Route path="query-builder/query/publish" element={<PublishTheReport />} />

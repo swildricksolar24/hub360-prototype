@@ -1,7 +1,10 @@
 import { useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { existingConnections } from '../data/connections';
+import { flowPath } from '../flow';
 import { MODELING_KEY, useChooseSource, useRun } from '../prototype/run';
 import { patchSavedFlow, useFlowState, useSavedFlow, useStore, WALKTHROUGH_STORAGE } from '../prototype/store';
+import type { SchemaName } from '../data/sourceTables';
 import type { BadgeColor } from '../../../../../components/Badge/Badge';
 import { engineName, type Connection } from './connectionTest';
 
@@ -151,12 +154,21 @@ export function useConnectDatabase() {
   );
 }
 
-/** Sets the source the walkthrough's Pick a table (03) onward reads: null keeps Figma's Solartopps (Test) */
-export function useSetModelingSource() {
+/** 03's open schema */
+export const SCHEMA_KEY = '03.schema';
+
+/**
+ * Opens a connection's tables in Data Models (03), on one schema if given. 03 onward then read that connection; Figma's
+ * Solartopps (Test) keeps its sample data (null), unless its schemas have been changed.
+ */
+export function useOpenTables() {
+  const navigate = useNavigate();
   const { patch } = useStore();
-  return useCallback(
-    (source: DataSource | null) =>
-      patch(MODELING_KEY, () => (source ? { name: source.name, engine: engineName(source.type), schemas: source.schemas } : null)),
-    [patch],
-  );
+  return (source: DataSource, schema?: string) => {
+    const figma = connectedSources().find(s => s.id === 'solartopps-test')!;
+    const asFigma = source.id === figma.id && [...source.schemas].sort().join() === [...figma.schemas].sort().join();
+    patch(MODELING_KEY, () => (asFigma ? null : { name: source.name, engine: engineName(source.type), schemas: source.schemas }));
+    if (schema) patch(SCHEMA_KEY, () => schema as SchemaName);
+    navigate(flowPath('03'));
+  };
 }

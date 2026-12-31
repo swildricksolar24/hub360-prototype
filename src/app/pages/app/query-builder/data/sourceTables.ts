@@ -28,8 +28,10 @@ export type SourceTable = {
   summary: string;
 };
 
-export type SchemaName = 'orders_mgmt' | 'sales_mgmt' | 'user_mgmt';
-export const schemas: SchemaName[] = ['orders_mgmt', 'sales_mgmt', 'user_mgmt'];
+export type SchemaName = 'orders_mgmt' | 'sales_mgmt' | 'user_mgmt' | 'reporting' | 'proposals' | 'inventory' | 'reports';
+/** Figma's three, in "Solartopps (Test)" */
+const figmaSchemas: SchemaName[] = ['orders_mgmt', 'sales_mgmt', 'user_mgmt'];
+const allSchemas: SchemaName[] = ['reporting', ...figmaSchemas, 'proposals', 'inventory', 'reports'];
 
 const typeNames: Record<string, string> = {
   i: 'integer',
@@ -267,18 +269,123 @@ const userMgmt = build('user_mgmt', [
   ['user_preferences', 'Per-user settings', 'id', 214, 'ready', `id:i user_id:i theme:t timezone:t default_workspace_id:i`],
 ]);
 
-export const sourceTables: SourceTable[] = [...ordersMgmt, ...salesMgmt, ...userMgmt];
+/*
+ * The other schemas a connection can let Hub 360 see (connectionTest.tsx schemaChoices, and the frames' reporting), all
+ * invented. reporting has its own copy of order_list, so Reporting warehouse can go through the modeling flow too.
+ */
+const orderList = ordersMgmt.find(t => t.name === MODEL_TABLE)!;
+const reporting: SourceTable[] = [
+  { ...orderList, schema: 'reporting' },
+  ...build('reporting', [
+    ['daily_order_summary', 'Orders per day and status', 'id', 1096, 'ready', `id:i order_date:d status:t orders:i contract_amount:n system_kw:n region:t`],
+    ['monthly_sales', 'Sales by month and office', 'id', 504, 'ready', `id:i month:d sales_office:t orders:i revenue:n average_kw:n`],
+    ['rep_performance', 'Orders and revenue per rep', 'id', 888, 'ready', `id:i month:d account_rep:t proposals:i orders:i close_rate:n revenue:n`],
+    ['region_summary', 'Totals by region', 'id', 108, 'ready', `id:i month:d region:t orders:i installs:i revenue:n`],
+    ['install_backlog', 'Signed orders waiting for install', 'id', 286, 'ready', `id:i order_id:i days_waiting:i permit_status:t region:t snapshot_date:d`],
+    ['permit_turnaround', 'Days from submission to approval', 'id', 1288, 'ready', `id:i order_id:i jurisdiction:t submitted_date:d approved_date:d days:i`],
+    ['cancellation_rate', 'Cancellations by month', 'id', 36, 'ready', `id:i month:d orders:i cancelled:i rate:n`],
+    ['lead_funnel', 'Leads through to signed orders', 'id', 420, 'ready', `id:i month:d source:t leads:i appointments:i proposals:i orders:i`],
+    ['financing_mix', 'Orders by financing type', 'id', 144, 'ready', `id:i month:d financing_type:t orders:i amount:n`],
+    ['warranty_summary', 'Claims by component', 'id', 72, 'ready', `id:i month:d component:t claims:i open_claims:i`],
+    ['refresh_log', 'When each report table was loaded', 'run_id', 9120, 'no-key', `run_id:i table_name:t started_at:ts finished_at:ts rows_loaded:i status:t`, 'When each report table was loaded. run_id isn’t unique, so it can’t be used as a record key yet.'],
+  ]),
+];
 
-/** The schemas a connection lets Hub 360 see (all three if none of them match, or it doesn't say) */
-export function schemasSeen(allowed: string[] | null) {
-  const picked = schemas.filter(s => !allowed || allowed.includes(s));
-  return picked.length ? picked : schemas;
+const proposals = build('proposals', [
+  ['proposal_master', 'One row per proposal', 'id', 2711, 'ready', `id:i salescustomer_id:t title:t status:t created_date:ts expires_on:d`],
+  ['proposal_designs', 'System designs on a proposal', 'id', 3904, 'ready', `id:i proposal_id:i design_name:t system_size_kw:n panel_count:i annual_kwh:n`],
+  ['design_layouts', 'Panel layouts per roof plane', 'id', 7215, 'ready', `id:i design_id:i roof_plane:i panels:i azimuth:n tilt:n`],
+  ['proposal_line_items', 'Priced items on a proposal', 'id', 18220, 'ready', `id:i proposal_id:i sku:t quantity:i unit_price:n line_total:n`],
+  ['proposal_adders', 'Extra work priced in', 'id', 4102, 'ready', `id:i proposal_id:i adder_type:t amount:n notes:t`],
+  ['proposal_discounts', 'Discounts applied', 'id', 1330, 'ready', `id:i proposal_id:i promo_code:t amount:n approved_by:t`],
+  ['proposal_financing', 'Financing options offered', 'id', 5120, 'ready', `id:i proposal_id:i lender:t term_months:i apr:n monthly_payment:n`],
+  ['proposal_savings', 'Estimated bill savings', 'id', 2711, 'ready', `id:i proposal_id:i year_one_savings:n lifetime_savings:n payback_years:n`],
+  ['utility_rates', 'Rates used for savings', 'id', 318, 'ready', `id:i utility_name:t rate_plan:t price_per_kwh:n effective_from:d`],
+  ['usage_profiles', 'Customers’ power use by month', 'id', 29140, 'ready', `id:i proposal_id:i month:i kwh:n`],
+  ['incentive_master', 'Tax credits and rebates', 'id', 64, 'ready', `id:i incentive_name:t state:t amount_type:t amount:n expires_on:d`],
+  ['proposal_incentives', 'Incentives on each proposal', 'id', 4870, 'ready', `id:i proposal_id:i incentive_id:i amount:n`],
+  ['proposal_documents', 'Generated proposal files', 'id', 6240, 'ready', `id:i proposal_id:i file_name:t version:i created_at:ts`],
+  ['proposal_templates', 'Document templates', 'id', 22, 'ready', `id:i template_name:t language:t is_active:b`],
+  ['proposal_views', 'When customers opened a proposal', 'view_id', 11872, 'no-key', `view_id:i proposal_id:i viewed_at:ts device:t duration_s:i`, 'When customers opened a proposal. view_id isn’t unique, so it can’t be used as a record key yet.'],
+  ['proposal_signatures', 'E-signatures', 'id', 1486, 'ready', `id:i proposal_id:i signer_name:t signed_at:ts ip_address:t`],
+  ['proposal_comments', 'Notes between rep and customer', 'id', 3350, 'ready', `id:i proposal_id:i author:t body:t created_at:ts`],
+  ['approval_requests', 'Proposals needing approval', 'id', 612, 'ready', `id:i proposal_id:i requested_by:t approver:t status:t decided_at:ts`],
+  ['approval_rules', 'When approval is needed', 'id', 15, 'ready', `id:i rule_name:t max_discount:n approver_role:t is_active:b`],
+  ['shading_reports', 'Shade analysis per site', 'id', 2208, 'ready', `id:i proposal_id:i shade_percent:n source:t created_at:ts`],
+  ['battery_options', 'Battery choices offered', 'id', 1975, 'ready', `id:i proposal_id:i battery_model:t capacity_kwh:n price:n`],
+  ['proposal_status_history', 'Status changes', 'id', 9430, 'ready', `id:i proposal_id:i old_status:t new_status:t changed_by:t changed_at:ts`],
+]);
+
+const inventory = build('inventory', [
+  ['warehouse_master', 'Warehouses and yards', 'id', 12, 'ready', `id:i warehouse_code:t warehouse_name:t city:t state:t is_active:b`],
+  ['location_master', 'Bins and shelves', 'id', 1840, 'ready', `id:i warehouse_id:i location_code:t zone:t capacity:i`],
+  ['item_master', 'Parts, assemblies and kits', 'id', 2316, 'ready', `id:i item_code:t item_name:t item_type:t category_id:i unit_cost:n is_active:b`],
+  ['item_categories', 'Item categories', 'id', 38, 'ready', `id:i category_name:t parent_id:i`],
+  ['item_suppliers', 'Who supplies each item', 'id', 3105, 'ready', `id:i item_id:i supplier_id:i supplier_sku:t lead_time_days:i price:n`],
+  ['supplier_master', 'Suppliers', 'id', 74, 'ready', `id:i supplier_name:t contact_email:t phone:t is_active:b`],
+  ['stock_on_hand', 'Quantity by item and location', 'id', 14220, 'ready', `id:i item_id:i location_id:i quantity:i counted_at:ts`],
+  ['stock_reservations', 'Stock held for orders', 'id', 2604, 'ready', `id:i item_id:i order_id:i quantity:i needed_by:d`],
+  ['stock_movements', 'Every stock change', 'movement_id', 96410, 'no-key', `movement_id:i item_id:i from_location:t to_location:t quantity:i moved_at:ts`, 'Every stock change. movement_id isn’t unique, so it can’t be used as a record key yet.'],
+  ['serial_numbers', 'Serialised equipment', 'id', 41200, 'ready', `id:i item_id:i serial_number:t status:t location_id:i`],
+  ['lot_numbers', 'Lots received', 'id', 1260, 'ready', `id:i item_id:i lot_number:t received_date:d expires_on:d`],
+  ['bill_of_materials', 'Parts in each assembly', 'id', 5480, 'ready', `id:i assembly_id:i item_id:i quantity:i`],
+  ['kit_contents', 'Items in each kit', 'id', 870, 'ready', `id:i kit_id:i item_id:i quantity:i`],
+  ['purchase_orders', 'Orders to suppliers', 'id', 1945, 'ready', `id:i po_number:t supplier_id:i status:t ordered_date:d total:n`],
+  ['purchase_order_lines', 'Items on purchase orders', 'id', 8820, 'ready', `id:i purchase_order_id:i item_id:i quantity:i unit_cost:n`],
+  ['receipts', 'Deliveries received', 'id', 1810, 'ready', `id:i purchase_order_id:i received_by:t received_at:ts`],
+  ['receipt_lines', 'Items on each delivery', 'id', 8240, 'ready', `id:i receipt_id:i item_id:i quantity:i condition:t`],
+  ['transfer_orders', 'Moves between warehouses', 'id', 640, 'ready', `id:i from_warehouse:i to_warehouse:i status:t shipped_date:d`],
+  ['transfer_lines', 'Items on each transfer', 'id', 2215, 'ready', `id:i transfer_id:i item_id:i quantity:i`],
+  ['adjustments', 'Stock corrections', 'id', 1122, 'ready', `id:i item_id:i location_id:i change:i reason_id:i adjusted_by:t`],
+  ['adjustment_reasons', 'Reasons for corrections', 'id', 11, 'ready', `id:i reason:t is_active:b`],
+  ['cycle_counts', 'Scheduled counts', 'id', 520, 'ready', `id:i warehouse_id:i scheduled_date:d counted_by:t status:t`],
+  ['cycle_count_lines', 'Counted quantities', 'id', 10340, 'ready', `id:i cycle_count_id:i item_id:i expected:i counted:i`],
+  ['pick_lists', 'Picks for each job', 'id', 2380, 'ready', `id:i order_id:i picked_by:t status:t created_at:ts`],
+  ['pick_list_lines', 'Items to pick', 'id', 19870, 'ready', `id:i pick_list_id:i item_id:i quantity:i picked:i`],
+  ['shipments', 'Outgoing shipments', 'id', 1405, 'ready', `id:i order_id:i carrier:t tracking_number:t shipped_date:d`],
+  ['returns', 'Items sent back', 'id', 318, 'ready', `id:i order_id:i item_id:i quantity:i reason:t returned_date:d`],
+  ['reorder_rules', 'When to buy more', 'id', 1460, 'ready', `id:i item_id:i warehouse_id:i minimum:i reorder_quantity:i`],
+  ['item_replacements', 'Items that replace others', 'id', 96, 'ready', `id:i item_id:i replacement_id:i effective_from:d`],
+  ['unit_conversions', 'Units of measure', 'id', 42, 'ready', `id:i from_unit:t to_unit:t factor:n`],
+  ['vehicle_stock', 'Stock carried on trucks', 'id', 735, 'ready', `id:i vehicle:t item_id:i quantity:i`],
+]);
+
+const reports = build('reports', [
+  ['report_definitions', 'Saved reports', 'id', 128, 'ready', `id:i report_name:t owner_id:i query_text:t created_at:ts`],
+  ['report_folders', 'Report folders', 'id', 19, 'ready', `id:i folder_name:t parent_id:i`],
+  ['report_schedules', 'When reports are sent', 'id', 46, 'ready', `id:i report_id:i frequency:t next_run:ts is_active:b`],
+  ['report_recipients', 'Who gets each report', 'id', 214, 'ready', `id:i schedule_id:i email:t format:t`],
+  ['report_runs', 'Each time a report ran', 'run_id', 15320, 'no-key', `run_id:i report_id:i started_at:ts duration_ms:i status:t`, 'Each time a report ran. run_id isn’t unique, so it can’t be used as a record key yet.'],
+  ['report_exports', 'Files exported', 'id', 2840, 'ready', `id:i report_id:i file_name:t format:t exported_by:t exported_at:ts`],
+  ['report_permissions', 'Who can open each report', 'id', 390, 'ready', `id:i report_id:i role_id:i can_edit:b`],
+  ['report_favorites', 'Reports people starred', 'id', 276, 'ready', `id:i report_id:i user_id:i added_at:ts`],
+  ['report_parameters', 'Filters on each report', 'id', 512, 'ready', `id:i report_id:i name:t type:t default_value:t`],
+  ['report_columns', 'Columns on each report', 'id', 1630, 'ready', `id:i report_id:i column_name:t position:i is_visible:b`],
+  ['dashboards', 'Dashboards', 'id', 24, 'ready', `id:i dashboard_name:t owner_id:i created_at:ts`],
+  ['dashboard_widgets', 'Charts and tables on dashboards', 'id', 162, 'ready', `id:i dashboard_id:i report_id:i widget_type:t position:i`],
+  ['kpi_targets', 'Targets for key numbers', 'id', 60, 'ready', `id:i kpi_name:t period:t target:n`],
+  ['report_comments', 'Comments on reports', 'id', 183, 'ready', `id:i report_id:i author:t body:t created_at:ts`],
+]);
+
+const sourceTables: SourceTable[] = [...ordersMgmt, ...salesMgmt, ...userMgmt, ...reporting, ...proposals, ...inventory, ...reports];
+
+/**
+ * The schemas a connection lets Hub 360 see (Figma's three if it doesn't say). When none of them has order_list, the one
+ * table the prototype can model, orders_mgmt is added so the flow can go on.
+ */
+export function schemasSeen(allowed: string[] | null): SchemaName[] {
+  if (!allowed) return figmaSchemas;
+  const picked = allSchemas.filter(s => allowed.includes(s));
+  return picked.some(s => findTable(MODEL_TABLE, s)) ? picked : [...picked, 'orders_mgmt'];
 }
+
+/** The schema whose order_list a model from this connection reads */
+export const modelSchema = (allowed: string[] | null) => schemasSeen(allowed).find(s => findTable(MODEL_TABLE, s))!;
 
 export function tablesIn(schema: SchemaName) {
   return sourceTables.filter((t) => t.schema === schema);
 }
 
-export function findTable(name: string) {
-  return sourceTables.find((t) => t.name === name);
+export function findTable(name: string, schema: SchemaName = 'orders_mgmt') {
+  return sourceTables.find((t) => t.name === name && t.schema === schema);
 }

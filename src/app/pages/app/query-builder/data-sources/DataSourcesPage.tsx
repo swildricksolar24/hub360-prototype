@@ -9,13 +9,12 @@ import { Icon } from '../../../../../components/Icon/Icon';
 import { IconButton } from '../../../../../components/IconButton/IconButton';
 import { SearchInput } from '../../../../../components/SearchBar/SearchBar';
 import { TwoLineCell } from '../../../../../components/TwoLineCell/TwoLineCell';
-import { flowPath } from '../flow';
 import { useFillIns, type FillIn } from '../prototype/store';
 import { showToast } from '../prototype/toast';
 import { AddConnectionModal } from './AddConnectionModal';
 import { ConnectionDetail } from './ConnectionDetail';
 import type { DataSourcesState } from './DatabaseShortcuts';
-import { connectedSources, sourceLine, statusBadge, useDataSources, useSetModelingSource, type DataSource } from './sources';
+import { connectedSources, sourceLine, statusBadge, useDataSources, useOpenTables, type DataSource } from './sources';
 import styles from './DataSources.module.css';
 
 const NO_FILL_INS: FillIn[] = [];
@@ -24,7 +23,7 @@ type Dialog = { editing: DataSource | null; autoTest: boolean };
 
 /**
  * Query Builder › Data Sources (Figma "Volt redesign · Data Sources", 38:3456): the databases Hub 360 reads from.
- * Laid out as Figma's frames: a 1220px column centered in the content area, holding the Tier 3 header (breadcrumb,
+ * Laid out as Figma's frames, but the full width of the content area (Figma: a centered 1220px column), holding the Tier 3 header (breadcrumb,
  * title, Platform Workspace, whether PostgreSQL and MySQL reporting is on; no back button or actions) and, filling
  * the rest of the height, the connections on the left and the selected one's details on the right. With none, the page asks for a first
  * connection (Figma "Data Sources · No connections", 41:3001; the Helper's "No connections" switch shows it).
@@ -34,7 +33,7 @@ type Dialog = { editing: DataSource | null; autoTest: boolean };
 export default function DataSourcesPage() {
   const navigate = useNavigate();
   const { sources, selectedId, select, save, saveAll, remove } = useDataSources();
-  const setModeling = useSetModelingSource();
+  const model = useOpenTables();
   const [filter, setFilter] = useState('');
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [removing, setRemoving] = useState<DataSource | null>(null);
@@ -70,12 +69,6 @@ export default function DataSourcesPage() {
     setFilter('');
     if (how === 'tested') showToast(`Connected to ${source.name}`, { body: 'Pick a table to model next.' });
     else showToast(`Saved “${source.name}” as a draft`, { body: 'It isn’t active until it passes a test.' });
-  };
-
-  const model = (source: DataSource) => {
-    // Figma's walkthrough source keeps its sample data; any other connection becomes the one Pick a table reads
-    setModeling(source.id === 'solartopps-test' ? null : source);
-    navigate(flowPath('03'));
   };
 
   return (
@@ -152,6 +145,7 @@ export default function DataSourcesPage() {
                       onTest={() => setDialog({ editing: selected, autoTest: true })}
                       onRemove={() => setRemoving(selected)}
                       onModel={() => model(selected)}
+                      onViewSchema={schema => model(selected, schema)}
                     />
                   ) : (
                     // Figma local component "Empty State" (40:2286)

@@ -15,6 +15,8 @@ const columns: DataColumn[] = [
   { key: 'tables', label: 'Tables', width: 'fill' },
   { key: 'access', label: 'Access', width: 'fill' },
 ];
+/** Not in Figma: opens a schema's tables in Data Models. Only once the connection is healthy, since nothing can be read before. */
+const viewColumn: DataColumn = { key: 'view', label: 'View', labelHidden: true, sortable: false, width: 170, align: 'end', flush: true };
 
 /**
  * The selected connection on the Data Sources page (Figma local component "Connection Detail", 51:3211): its name,
@@ -37,12 +39,14 @@ export function ConnectionDetail({
   onTest,
   onRemove,
   onModel,
+  onViewSchema,
 }: {
   source: DataSource;
   onEdit: () => void;
   onTest: () => void;
   onRemove: () => void;
   onModel: () => void;
+  onViewSchema: (schema: string) => void;
 }) {
   const [sort, setSort] = useState<DataSort>();
   const healthy = source.status === 'healthy';
@@ -119,7 +123,7 @@ export function ConnectionDetail({
 
       <DataTable
         aria-label={`Allowed schemas in ${source.name}`}
-        columns={columns}
+        columns={healthy ? [...columns, viewColumn] : columns}
         rows={sortSchemas(source.schemas, sort)}
         sort={sort}
         onSortChange={key =>
@@ -131,6 +135,11 @@ export function ConnectionDetail({
           schema: <TwoLineCell title={r.id} description="Read-only" />,
           tables: !draft ? `${tablesIn(r.id)} tables` : 'Not read yet',
           access: healthy ? 'Readable' : draft ? 'Not tested' : 'Can’t read',
+          view: (
+            <Button size="medium" variant="outline" aria-label={`View schema ${r.id} in Data Models`} onClick={() => onViewSchema(r.id)}>
+              View schema
+            </Button>
+          ),
         })}
       />
 

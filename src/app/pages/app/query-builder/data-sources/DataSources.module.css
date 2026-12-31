@@ -10,7 +10,7 @@
 }
 
 /*
- * Figma frames: the page is a 1220px column centered in the content area, as tall as the area. The header and the
+ * The page fills the content area (Figma's frames: a 1220px column centered in it), as tall as the area. The header and the
  * panels sit 12px apart (RecordPage's page and content gaps are 24px, so they're narrowed here).
  */
 .frame {
@@ -18,9 +18,7 @@
   flex-direction: column;
   box-sizing: border-box;
   width: 100%;
-  max-width: 1220px; /* Figma content column width; no token */
   min-height: 100%;
-  margin-inline: auto;
 }
 .frame > * {
   flex: 1 0 auto;

@@ -4,7 +4,7 @@
  * shows it under the name they gave it (06) with the columns they ticked (05): the same page layout, search, sort and
  * paging, and a row's View opens it in the side panel.
  */
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Badge } from '../../../../../components/Badge/Badge';
 import { Button } from '../../../../../components/Button/Button';
@@ -13,16 +13,19 @@ import { IconButton } from '../../../../../components/IconButton/IconButton';
 import { PageTracker } from '../../../../../components/PageTracker/PageTracker';
 import { SearchBar } from '../../../../../components/SearchBar/SearchBar';
 import { useHelperFlag } from '../../../../shell/helperFlags';
+import { REPORTS_PATH } from '../flow';
 import { NotYet } from '../frame/NotYet';
 import { Page, PageHeader } from '../frame/Page';
 import { QbFrame } from '../frame/QbFrame';
 import { SidePanel } from '../frame/SidePanel';
 import { fieldLabel, fieldType, runQuery, splitRef, type FieldRef, type Query } from '../query/engine';
+import { useDeleteOwnReport } from '../prototype/reports';
 import { PAGE_LOADING, useMarkDone, useRun, useSource } from '../prototype/run';
 import { useFlowState } from '../prototype/store';
 import { showToast } from '../prototype/toast';
 import type { PublishReportForm } from './06-publish-the-report';
 import { statusBadge } from './05-build-the-query';
+import { DeleteReportModal } from './DeleteReportModal';
 import styles from './07-live-orders-table.module.css';
 import drawer from './08-order-detail-drawer.module.css';
 
@@ -85,6 +88,8 @@ export function PublishedReportScreen({ overlay }: { overlay?: ReactNode }) {
   const source = useSource();
   const loading = useHelperFlag(PAGE_LOADING);
   const { published, query, rows, list, view, update } = useReport();
+  const deleteReport = useDeleteOwnReport();
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (published && query) markDone('report');
@@ -155,6 +160,9 @@ export function PublishedReportScreen({ overlay }: { overlay?: ReactNode }) {
               <Button variant="brand" size="medium" onClick={() => navigate(to('05'))}>
                 Edit query
               </Button>
+              <Button variant="brand-red" size="medium" onClick={() => setDeleting(true)}>
+                Delete
+              </Button>
             </>
           }
         />
@@ -213,6 +221,14 @@ export function PublishedReportScreen({ overlay }: { overlay?: ReactNode }) {
           />
         </section>
       </Page>
+      <DeleteReportModal
+        report={deleting ? { ...published, query: query.title } : null}
+        onClose={() => setDeleting(false)}
+        onDelete={() => {
+          deleteReport();
+          navigate(REPORTS_PATH, { replace: true, state: { replaceTab: true } });
+        }}
+      />
     </QbFrame>
   );
 }

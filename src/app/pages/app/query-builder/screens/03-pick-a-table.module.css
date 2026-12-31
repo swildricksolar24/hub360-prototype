@@ -5,7 +5,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px; /* Figma DB width; no token */
   align-items: start;
-  gap: var(--space-20);
+  gap: var(--space-12);
 }
 
 /* ---------- Tables card ---------- */
@@ -25,9 +25,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-12);
-}
-.schemas {
-  max-width: 100%;
 }
 .search {
   flex: 0 1 240px; /* Figma DB width; no token */
@@ -137,24 +134,32 @@
   margin-top: var(--space-4);
 }
 
-/* Phone view: the panel goes under the table, the toolbar stacks */
-@media (max-width: 899px) {
+/* No room for the row's button beside the panel: the panel goes under the table */
+@media (max-width: 1279px) {
   .main {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .toolbar,
-  .detail {
-    padding: var(--space-16);
   }
   .detail {
     position: static;
   }
+}
+
+/* Between the two: a slimmer panel */
+@media (min-width: 1280px) and (max-width: 1365px) {
+  .main {
+    grid-template-columns: minmax(0, 1fr) 320px; /* layout width; no token */
+  }
+}
+
+/* Phone view: the toolbar stacks */
+@media (max-width: 899px) {
+  .toolbar,
+  .detail {
+    padding: var(--space-16);
+  }
   .toolbar {
     flex-direction: column;
     align-items: stretch;
-  }
-  .schemas {
-    overflow-x: auto;
   }
   .search {
     flex-basis: auto;

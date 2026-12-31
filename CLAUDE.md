@@ -68,7 +68,7 @@ src/
                                 query-builder/: the Query Builder flow from the Figma file "DB", in its own Query
                                 Builder section (screens 01–08 at /app/query-builder/…; QueryBuilderLayout +
                                 frame/QbFrame; its Helper group steps through the flow). Tier 2 is the DB file's
-                                menu: Data Sources (data-sources/, its landing page), Data Models, Query Builder,
+                                menu: Data Sources (data-sources/, its landing page), Data Models (every schema), Query Builder,
                                 Reports (published reports) and Query History (placeholder), then New Query (/app/query-builder/new/…),
                                 which runs the flow from an empty workspace with a floating
                                 guide card (guide/QueryGuide), its data kept apart; spec QUERY_BUILDER.md
